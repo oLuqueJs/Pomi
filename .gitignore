@@ -1,0 +1,18 @@
+# SwiftPM / Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Artefatos gerados por scripts
+/dist/
+
+# Dependências da automação de release
+node_modules/
+
+# Ferramentas locais
+.claude/
+*.local.*
