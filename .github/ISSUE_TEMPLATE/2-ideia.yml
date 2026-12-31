@@ -1,0 +1,32 @@
+name: 🌱 Ideia
+description: Sugira uma funcionalidade ou melhoria.
+title: "[Ideia] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        O Pomi é minimalista de propósito. As melhores ideias resolvem um incômodo real sem pôr mais nada na tela.
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que situação isso resolve?
+      placeholder: Quando estou em reunião, o som do alerta…
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como funcionaria?
+      description: Descreva o comportamento. Esboços são bem-vindos.
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Como você contorna isso hoje?
+  - type: checkboxes
+    attributes:
+      label: Participação
+      options:
+        - label: Quero implementar esta ideia.

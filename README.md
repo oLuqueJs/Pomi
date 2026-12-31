@@ -99,7 +99,14 @@ scripts/bundle-app.sh release && open .build/Pomi.app
 
 `Sources/PomiCore` tem a lógica, sem interface e testada. `Sources/Pomi` tem o app em SwiftUI e Core Animation.
 
-As versões são publicadas pelo [semantic-release](https://semantic-release.gitbook.io) a partir dos [Conventional Commits](https://www.conventionalcommits.org/pt-br/): pré-releases na `beta`, estáveis na `main`. Para participar, comece pelo [guia de contribuição](CONTRIBUTING.md).
+As versões são publicadas pelo [semantic-release](https://semantic-release.gitbook.io) a partir dos [Conventional Commits](https://www.conventionalcommits.org/pt-br/): pré-releases na `beta`, estáveis na `main`.
+
+## Comunidade
+
+- [Guia de uso](docs/GUIA.md) e perguntas frequentes
+- [Como contribuir](CONTRIBUTING.md) e a [arquitetura](docs/ARQUITETURA.md) do app
+- [Relatar um erro, sugerir uma ideia ou propor uma paleta](https://github.com/oLuqueJs/Pomi/issues/new/choose)
+- [Código de conduta](CODE_OF_CONDUCT.md), [segurança](SECURITY.md) e [suporte](SUPPORT.md)
 
 ## Licença
 

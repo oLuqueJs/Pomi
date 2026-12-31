@@ -1,0 +1,72 @@
+name: 🍅 Algo estragou
+description: O timer, um alerta ou a interface não se comportou como deveria.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a melhorar o Pomi. Um relato bem detalhado costuma ser metade da correção.
+  - type: checkboxes
+    attributes:
+      label: Antes de começar
+      options:
+        - label: Procurei e não encontrei uma [issue igual](https://github.com/oLuqueJs/Pomi/issues?q=is%3Aissue).
+          required: true
+        - label: O problema acontece na [versão mais recente](https://github.com/oLuqueJs/Pomi/releases).
+          required: true
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu?
+      description: Conte também o que você esperava. Capturas e vídeos ajudam muito; basta arrastar para cá.
+      placeholder: Ao terminar o foco com a janela minimizada, a notificação não apareceu…
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Onde acontece?
+      options:
+        - Timer e ciclos
+        - Notificação, som ou janela à frente
+        - Visualizações e animações
+        - Paletas e fontes
+        - Barra de menus
+        - Modo compacto ou sempre visível
+        - Atalhos
+        - Instalação ou abertura
+        - Desempenho ou bateria
+        - Outro
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do Pomi
+      description: Menu Pomi > Sobre o Pomi.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: Versão do macOS e modelo do Mac
+      placeholder: macOS 15.5, MacBook Air M2
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Mais alguma coisa?
+      description: Paleta e fonte em uso, monitores externos, modo Foco do macOS ativo. Remova dados pessoais.
