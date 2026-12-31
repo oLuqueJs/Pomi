@@ -59,7 +59,17 @@ e 3:1 para as cores de fase.
 Acrescente um caso em `VizStyle` e a forma em `VizShape` (`Sources/Pomi/Viz.swift`): uma função do nível
 (0 a 1) para um `Path`. O posicionamento fica em `stage`, em `TimerView.swift`.
 
-## Segurança
+## Primeira contribuição?
 
-Não publique vulnerabilidades em issues. Use **Security > Report a vulnerability** no GitHub, se disponível, ou
-abra uma issue pedindo um canal privado, sem detalhes.
+Paletas são um ótimo começo: uma linha de código e os testes conferem o contraste. Para mudanças grandes, abra uma
+issue antes, para combinarmos o caminho.
+
+1. Faça um fork e crie a branch a partir da `beta`.
+2. Faça a menor mudança que resolve o problema e rode `scripts/test.sh`.
+3. Abra o PR para a `beta` e preencha o template.
+
+## Mais
+
+- [Arquitetura](docs/ARQUITETURA.md): como o app funciona e por quê
+- [Código de conduta](CODE_OF_CONDUCT.md)
+- [Segurança](SECURITY.md): vulnerabilidades não vão em issues públicas

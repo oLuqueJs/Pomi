@@ -22,9 +22,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/sessao.gif" alt="Uma sessão de 25 minutos acelerada nas visualizações Anel, Líquido e Minutos" width="100%" />
+  <img src="docs/images/sessao.gif" alt="Uma sessão de 25 minutos acelerada nas visualizações Anel, Tomate e Minutos" width="100%" />
   <br />
-  <sub>25 minutos em seis segundos: Anel, Líquido e Minutos.</sub>
+  <sub>25 minutos em seis segundos: Anel, Tomate e Minutos.</sub>
 </p>
 
 ## Por que Pomi
@@ -37,11 +37,11 @@
 
 ## Visualizações
 
-| Anel | Líquido | Relógio |
+| Anel | Relógio | Minutos |
 | :---: | :---: | :---: |
-| <img src="docs/images/anel.png" alt="Anel que se esvazia em volta do tempo" /> | <img src="docs/images/liquido.png" alt="Janela que se esvazia como um copo, invertendo as cores dos números" /> | <img src="docs/images/relogio.png" alt="Sessenta traços em círculo, no tema Tokyo Night" /> |
-| **Minutos** | **Eclipse** | **Linha** |
-| <img src="docs/images/minutos.png" alt="Um ponto para cada minuto, no tema Gruvbox" /> | <img src="docs/images/eclipse.png" alt="Disco que mingua como a lua, no tema Catppuccin Mocha" /> | <img src="docs/images/linha.png" alt="Uma linha que encurta, no tema Osso" /> |
+| <img src="docs/images/anel.png" alt="Anel que se esvazia em volta do tempo" /> | <img src="docs/images/relogio.png" alt="Sessenta traços em círculo, no tema Tokyo Night" /> | <img src="docs/images/minutos.png" alt="Um ponto para cada minuto, no tema Gruvbox" /> |
+| **Eclipse** | **Linha** | **Tomate** |
+| <img src="docs/images/eclipse.png" alt="Disco que mingua como a lua, no tema Catppuccin Mocha" /> | <img src="docs/images/linha.png" alt="Uma linha que encurta, no tema Osso" /> | <img src="docs/images/tomate.png" alt="O tomate da marca, que perde uma fatia conforme o tempo passa" /> |
 
 Pressione <kbd>V</kbd> para trocar.
 
@@ -99,8 +99,17 @@ scripts/bundle-app.sh release && open .build/Pomi.app
 
 `Sources/PomiCore` tem a lógica, sem interface e testada. `Sources/Pomi` tem o app em SwiftUI e Core Animation.
 
-As versões são publicadas pelo [semantic-release](https://semantic-release.gitbook.io) a partir dos [Conventional Commits](https://www.conventionalcommits.org/pt-br/): pré-releases na `beta`, estáveis na `main`. Para participar, comece pelo [guia de contribuição](CONTRIBUTING.md).
+As versões são publicadas pelo [semantic-release](https://semantic-release.gitbook.io) a partir dos [Conventional Commits](https://www.conventionalcommits.org/pt-br/): pré-releases na `beta`, estáveis na `main`.
+
+## Comunidade
+
+- [Guia de uso](docs/GUIA.md) e perguntas frequentes
+- [Como contribuir](CONTRIBUTING.md) e a [arquitetura](docs/ARQUITETURA.md) do app
+- [Relatar um erro, sugerir uma ideia ou propor uma paleta](https://github.com/oLuqueJs/Pomi/issues/new/choose)
+- [Código de conduta](CODE_OF_CONDUCT.md), [segurança](SECURITY.md) e [suporte](SUPPORT.md)
 
 ## Licença
 
-[GPL-3.0](LICENSE) © 2026 Otávio Luque
+Copyright © 2027 Otávio Perez Luque.
+
+O Pomi é software livre, distribuído sob a [GNU General Public License v3.0](LICENSE).

@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 enum Snapshots {
     static func run(_ dir: String) {
-        func prefs(_ theme: String, _ font: String = "", _ weight: Int = 2, _ viz: VizStyle = .liquid) -> Prefs {
+        func prefs(_ theme: String, _ font: String = "", _ weight: Int = 2, _ viz: VizStyle = .ring) -> Prefs {
             var p = Prefs(); p.viz = viz; p.theme = theme; p.font = font; p.weight = weight; return p
         }
         func timer(_ p: Prefs, _ elapsed: Double, _ hover: Bool = false) -> TimerView {
@@ -18,7 +18,7 @@ enum Snapshots {
         }
         let big = TimerView.defaultSize, small = TimerView.compactSize
         let shots: [(String, AnyView, CGSize)] = [
-            ("1-liquid", AnyView(timer(prefs("light"), 640)), big),
+            ("1-tomato", AnyView(timer(prefs("light", "", 2, .tomato), 640, true)), big),
             ("2-ring", AnyView(timer(prefs("light", "", 2, .ring), 640)), big),
             ("3-ticks", AnyView(timer(prefs("dark", "", 1, .ticks), 640, true)), big),
             ("4-dots", AnyView(timer(prefs("gruvbox", ".mono", 2, .dots), 640)), big),
@@ -109,11 +109,11 @@ enum Snapshots {
         let big = TimerView.defaultSize
         let shots: [(String, AnyView)] = [
             ("anel", timer(.ring, "light", 640)),
-            ("liquido", timer(.liquid, "dark", 700)),
             ("relogio", timer(.ticks, "tokyo", 640, weight: 1)),
             ("minutos", timer(.dots, "gruvbox", 640, font: ".mono")),
             ("eclipse", timer(.eclipse, "mocha", 800, font: ".rounded")),
             ("linha", timer(.line, "bone", 640, font: ".serif", weight: 1)),
+            ("tomate", timer(.tomato, "dark", 400)),
         ]
         for (name, view) in shots {
             let stage = Stage(view, big)
@@ -129,8 +129,8 @@ enum Snapshots {
         s.close()
 
         // Uma sessão inteira em poucos segundos.
-        let models = [VizStyle.ring, .liquid, .dots].map { v in
-            var p = Prefs(); p.viz = v; p.theme = v == .liquid ? "dark" : "light"; return AppModel(prefs: p)
+        let models = [VizStyle.ring, .tomato, .dots].map { v in
+            var p = Prefs(); p.viz = v; p.theme = v == .tomato ? "dark" : "light"; return AppModel(prefs: p)
         }
         let stages = models.map { m in m.debugStart(elapsed: 0); return Stage(AnyView(TimerView(model: m)), big) }
         try? await Task.sleep(for: .milliseconds(400))

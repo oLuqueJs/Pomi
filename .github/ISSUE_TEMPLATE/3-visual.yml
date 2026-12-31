@@ -1,0 +1,42 @@
+name: 🎨 Paleta ou visualização
+description: Proponha cores novas ou outra forma de ver o tempo passar.
+title: "[Visual] "
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: O que você propõe?
+      options: [Paleta, Visualização]
+    validations:
+      required: true
+  - type: input
+    id: nome
+    attributes:
+      label: Nome
+      placeholder: Ampulheta
+    validations:
+      required: true
+  - type: textarea
+    id: cores
+    attributes:
+      label: Cores (para paletas)
+      description: Texto sobre o fundo precisa de contraste 4,5:1; as cores de fase, 3:1.
+      value: |
+        Fundo: #
+        Texto: #
+        Foco: #
+        Pausa: #
+        Pausa longa: #
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Descrição ou esboço
+      description: Para visualizações, como ela aparece cheia, pela metade e vazia? Só envie arte que você possa licenciar.
+    validations:
+      required: true
+  - type: input
+    id: origem
+    attributes:
+      label: Origem
+      description: Link da paleta original ou da inspiração, se houver.

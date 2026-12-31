@@ -1,0 +1,22 @@
+name: Título do PR
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  conventional-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validar Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|refactor|test|chore|ci|build|perf|style|revert)(\([^()]+\))?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::O título vira o commit e define a versão. Use, por exemplo: feat(viz): adiciona a visualização Ampulheta"
+            exit 1
+          fi
