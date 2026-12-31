@@ -77,6 +77,11 @@ private let cfg = Engine.Config(focus: 100, short: 20, long: 50, cycle: 2)
     #expect(s.focus == 99)
 }
 
+@Test func removedVizKeepsOtherSettings() {
+    let s = Settings.load(from: Data(#"{"viz":"liquid","focus":40,"theme":"nord"}"#.utf8))
+    #expect(s.viz == .ring && s.focus == 40 && s.theme == "nord")
+}
+
 @Test func streak() {
     var h = History()
     let now = Date(timeIntervalSince1970: 1_800_000_000)

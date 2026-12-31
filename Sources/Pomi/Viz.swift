@@ -17,9 +17,6 @@ struct VizShape: Shape {
         let c = CGPoint(x: r.midX, y: r.midY)
         let level = min(max(level, 0), 1)
         switch style {
-        case .liquid:
-            return LiquidShape(level: level, amplitude: amplitude, time: time).path(in: r)
-
         case .ring:
             guard level > 0.0005 else { return Path() }
             let width = side * 0.05, radius = (side - width) / 2
@@ -87,6 +84,15 @@ struct VizShape: Shape {
                 if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
             }
             return p.strokedPath(StrokeStyle(lineWidth: h, lineJoin: .round))
+
+        case .tomato:
+            // Balança como gelatina, apoiado na base.
+            let wobble = amplitude * 0.007 * sin(time * 9)
+            let box = CGRect(x: leading ? r.minX : c.x - side / 2, y: c.y - side / 2, width: side, height: side)
+            return TomatoMark(remaining: level).path(in: box).applying(
+                CGAffineTransform(translationX: box.midX, y: box.maxY)
+                    .scaledBy(x: 1 + wobble, y: 1 - wobble)
+                    .translatedBy(x: -box.midX, y: -box.maxY))
         }
     }
 }
@@ -101,7 +107,7 @@ struct LiveViz: View {
     var body: some View {
         let engine = model.engine
         let step = engine.total / Double(max(travel, 1) * 2)
-        if model.liquid.moving {
+        if model.motion.moving {
             TimelineView(.animation) { _ in shape(engine) }
         } else if engine.isRunning, step < 0.8 {
             TimelineView(.animation(minimumInterval: max(1.0 / 60, step))) { _ in shape(engine) }
@@ -115,8 +121,8 @@ struct LiveViz: View {
     private func shape(_ engine: TimerEngine) -> some View {
         let t = now()
         return VizShape(style: style,
-                        level: model.liquid.level(target: engine.fraction(at: t), at: t),
-                        amplitude: model.liquid.amplitude(at: t),
+                        level: model.motion.level(target: engine.fraction(at: t), at: t),
+                        amplitude: model.motion.amplitude(at: t),
                         time: t.truncatingRemainder(dividingBy: 3600),
                         units: Int((engine.total / 60).rounded(.up)),
                         leading: true)

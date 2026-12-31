@@ -17,17 +17,6 @@ struct TimerView: View {
             ZStack {
                 Color(hex: palette.background)
                 Face(model: model, size: g.size, ink: palette.ink, paper: palette.background, fill: fill)
-                if model.prefs.viz == .liquid {
-                    // A mesma interface, invertida, revelada apenas onde há líquido.
-                    ZStack {
-                        Color(hex: fill)
-                        Face(model: model, size: g.size, ink: palette.background, paper: fill, fill: palette.background)
-                    }
-                    .mask { LiveViz(model: model, style: .liquid, travel: g.size.height) }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .transition(.move(edge: .bottom))
-                }
             }
             .animation(.smooth(duration: 0.6), value: palette)
             .animation(.smooth(duration: 0.6), value: model.engine.phase)
@@ -82,33 +71,24 @@ private struct Face: View {
         let row = m.digit * 4 + m.colon
         Group {
             switch model.prefs.viz {
-            case .liquid:
-                let s = min(box.width / (m.digit * 2), (box.height - 60) / (m.cap * 2.14)) * scale
-                VStack(alignment: .leading, spacing: s * m.cap * 0.14) {
-                    digits(.minutes, s)
-                    digits(.seconds, s)
-                }
-                .padding(.bottom, 26)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-
             case .ring, .ticks:
                 let side = min(box.width, box.height - 40)
                 ZStack {
                     viz(travel: side * 3).frame(width: side, height: side)
-                    digits(.full, side * 0.72 / row * scale)
+                    digits(side * 0.72 / row * scale)
                 }
 
-            case .dots, .eclipse:
+            case .dots, .eclipse, .tomato:
                 let s = box.width / row * scale * 0.8
                 VStack(alignment: .leading, spacing: 26) {
                     viz(travel: box.width)
-                    digits(.full, s)
+                    digits(s)
                 }
                 .padding(.vertical, 26)
 
             case .line:
                 VStack(alignment: .leading, spacing: 24) {
-                    digits(.full, box.width / row * min(1, scale * 1.2))
+                    digits(box.width / row * min(1, scale * 1.2))
                     viz(travel: box.width).frame(height: 24)
                 }
                 .padding(.bottom, 26)
@@ -129,8 +109,8 @@ private struct Face: View {
         .accessibilityHidden(true)
     }
 
-    private func digits(_ part: ClockDigits.Part, _ s: CGFloat) -> some View {
-        ClockDigits(model: model, part: part, face: type, size: max(12, s), color: ink)
+    private func digits(_ s: CGFloat) -> some View {
+        ClockDigits(model: model, face: type, size: max(12, s), color: ink)
             .opacity(isPaused ? 0.45 : 1)
             .animation(.smooth(duration: 0.4), value: isPaused)
     }
@@ -206,13 +186,11 @@ private struct Face: View {
         let m = type.metrics
         let s = min((size.width - 36) / (m.digit * 4 + m.colon), (size.height - 40) / m.cap) * min(1, model.prefs.digitScale * 1.15)
         return ZStack {
-            if model.prefs.viz != .liquid {
-                LiveViz(model: model, style: .line, travel: size.width)
-                    .foregroundStyle(Color(hex: fill))
-                    .frame(height: 6)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-            }
-            digits(.full, s).opacity(model.hovering ? 0.12 : 1)
+            LiveViz(model: model, style: .line, travel: size.width)
+                .foregroundStyle(Color(hex: fill))
+                .frame(height: 6)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            digits(s).opacity(model.hovering ? 0.12 : 1)
 
             if model.hovering {
                 HStack(spacing: 14) {
@@ -250,25 +228,17 @@ private struct Face: View {
 
 /// Isolada para que a virada do segundo reavalie só os números, não a tela toda.
 private struct ClockDigits: View {
-    enum Part { case minutes, seconds, full }
     let model: AppModel
-    let part: Part
     let face: Typeface
     let size: CGFloat
     let color: UInt32
 
     var body: some View {
         let clock = model.clock
-        let text = switch part {
-        case .minutes: String(clock.prefix(2))
-        case .seconds: String(clock.suffix(2))
-        case .full: clock
-        }
-        DigitRow(text: text, face: face, size: size, color: color)
+        DigitRow(text: clock, face: face, size: size, color: color)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Tempo restante")
             .accessibilityValue(clock)
-            .accessibilityHidden(part == .seconds)
     }
 }
 
@@ -294,7 +264,7 @@ private struct SettingsTap: View {
     }
 }
 
-/// Botão cujo estado visual vive no modelo, para as duas cópias reagirem juntas.
+/// Botão com resposta ao passar e ao pressionar.
 private struct Tap<Content: View>: View {
     let model: AppModel
     let id: Control

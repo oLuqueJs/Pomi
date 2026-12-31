@@ -108,7 +108,7 @@ final class DigitRowView: NSView {
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let travel = still ? 0 : face.metrics.cap * s.size * 0.32
         let ease = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
-        // O dígito desce, como o nível do líquido.
+        // O dígito desce, como o tempo que resta.
         func run(_ l: CALayer, _ from: CGFloat, _ to: CGFloat, _ a: Float, _ b: Float, _ d: Double) {
             let y = CABasicAnimation(keyPath: "transform.translation.y")
             y.fromValue = from; y.toValue = to

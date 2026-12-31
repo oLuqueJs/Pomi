@@ -1,7 +1,7 @@
 import Foundation
 
 public struct Palette: Codable, Equatable, Hashable, Sendable {
-    /// Cores 0xRRGGBB. `fills` é o "líquido"; o texto sobre ele usa `background`.
+    /// Cores 0xRRGGBB. As de fase pintam a visualização do tempo.
     public var background, ink, focus, short, long: UInt32
     public init(_ background: UInt32, _ ink: UInt32, _ focus: UInt32, _ short: UInt32, _ long: UInt32) {
         self.background = background; self.ink = ink

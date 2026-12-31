@@ -281,7 +281,7 @@ private struct LookTab: View {
             VStack(spacing: 6) {
                 VizShape(style: v, level: 0.62, units: 16)
                     .fill(ink)
-                    .padding(v == .liquid ? 0 : 11)
+                    .padding(11)
                     .frame(height: 58)
                     .background(ink.opacity(0.08))
                     .padding(4)
@@ -295,17 +295,16 @@ private struct LookTab: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    /// Miniatura da própria janela, com o líquido pela metade.
+    /// Miniatura da própria janela.
     private func card(_ id: String, _ name: String, _ p: Palette) -> some View {
         let on = model.prefs.theme == id
-        let number = Text("25").font(.system(size: 34, weight: .bold))
         return Button { model.prefs.theme = id } label: {
             VStack(alignment: .leading, spacing: 6) {
                 ZStack {
                     Color(hex: p.background)
-                    number.foregroundStyle(Color(hex: p.ink))
-                    ZStack { Color(hex: p.focus); number.foregroundStyle(Color(hex: p.background)) }
-                        .mask { LiquidShape(level: 0.5, amplitude: 0, time: 0) }
+                    VizShape(style: .ring, level: 1).fill(Color(hex: p.ink).opacity(0.14)).padding(9)
+                    VizShape(style: .ring, level: 0.7).fill(Color(hex: p.focus)).padding(9)
+                    Text("25").font(.system(size: 17, weight: .bold)).foregroundStyle(Color(hex: p.ink))
                 }
                 .frame(height: 74)
                 .overlay { Rectangle().strokeBorder(Color(hex: palette.ink).opacity(0.18)) }
