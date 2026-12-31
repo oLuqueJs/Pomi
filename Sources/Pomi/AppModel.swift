@@ -31,7 +31,7 @@ final class AppModel {
             m.window?.ignoresMouseEvents = true
             while true {
                 print(m.engine.phase, m.clock, "running:", m.engine.isRunning, "done:", m.engine.completed,
-                      "finished:", m.finished as Any, "moving:", m.liquid.moving, "hoje:", m.history.day(Date()).sessions)
+                      "finished:", m.finished as Any, "moving:", m.motion.moving, "hoje:", m.history.day(Date()).sessions)
                 fflush(stdout)
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -47,9 +47,8 @@ final class AppModel {
     private(set) var history: History
     /// Fase recém-terminada, até o usuário reagir.
     private(set) var finished: Phase?
-    let liquid = Liquid()
+    let motion = Motion()
 
-    // Compartilhado pelas duas cópias da interface (normal e invertida).
     var hovering = false
     var hovered: Control?
     var pressed: Control?
@@ -123,12 +122,12 @@ final class AppModel {
 
     // MARK: Timer
 
-    /// Toda mudança passa por aqui: o nível do líquido parte de onde está, sem saltos.
+    /// Toda mudança passa por aqui: o desenho parte de onde está, sem saltos.
     private func change(energy: Double, _ body: (inout Engine) -> Void) {
         let t = now()
-        let before = liquid.level(target: engine.fraction(at: t), at: t)
+        let before = motion.level(target: engine.fraction(at: t), at: t)
         body(&engine)
-        liquid.kick(offset: before - engine.fraction(at: t), energy: energy, at: t)
+        motion.kick(offset: before - engine.fraction(at: t), energy: energy, at: t)
         seconds = Int(engine.remaining(at: t).rounded(.up))
         schedule()
     }
@@ -152,7 +151,7 @@ final class AppModel {
 
     func nextViz() {
         withAnimation(.smooth(duration: 0.5)) { prefs.viz = prefs.viz.next }
-        liquid.kick(offset: 0, energy: 0.8, at: now())
+        motion.kick(offset: 0, energy: 0.8, at: now())
     }
 
     func adjust(_ delta: Int) {
@@ -225,7 +224,7 @@ final class AppModel {
         alertLoop?.cancel()
         alertLoop = Task { [weak self] in
             if auto {
-                // Deixa o copo encher antes de começar a esvaziar de novo.
+                // Deixa o desenho encher antes de começar a esvaziar de novo.
                 try? await Task.sleep(for: .seconds(1.6))
                 guard !Task.isCancelled, let self else { return }
                 change(energy: 0.6) { $0.start(at: now()) }
@@ -235,7 +234,7 @@ final class AppModel {
                 for _ in 0..<8 {
                     try? await Task.sleep(for: .seconds(2.4))
                     guard !Task.isCancelled, let self else { return }
-                    liquid.kick(offset: 0, energy: 1.6, at: now())
+                    motion.kick(offset: 0, energy: 1.6, at: now())
                 }
             }
         }
