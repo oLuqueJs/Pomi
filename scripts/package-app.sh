@@ -12,6 +12,8 @@ fi
 scripts/bundle-app.sh release
 app=".build/Pomi.app"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${version%%[-+]*}" "$app/Contents/Info.plist"
+# A versão completa, com o sufixo de pré-release; é por ela que o app sabe se há outra mais nova.
+/usr/libexec/PlistBuddy -c "Add :PomiVersion string $version" "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 

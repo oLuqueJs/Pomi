@@ -21,6 +21,7 @@ public struct Settings: Codable, Equatable, Sendable {
     public var onTop = false
     public var menuBar = true
     public var hotKey = false
+    public var autoUpdate = true
 
     public init() {}
 

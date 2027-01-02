@@ -34,7 +34,8 @@
 - **Impossível de perder.** Ao terminar: notificação com botões para iniciar ou pular, som, e a janela vem à frente sem roubar o foco do que você digita.
 - **Leve.** Cerca de 2% de um núcleo com o timer rodando, medido num Mac com Apple Silicon. Nenhuma dependência.
 - **Seu.** Seis visualizações, 16 paletas, uma personalizada e qualquer fonte instalada no Mac.
-- **Privado.** Sem conta, sem rede, sem telemetria. O histórico fica no seu Mac.
+- **Sempre atual.** Baixa as versões novas do GitHub, confere o SHA-256 e instala quando você encerra o app. Dá para desligar.
+- **Privado.** Sem conta e sem telemetria. A única conexão é a busca por atualizações, e o histórico fica no seu Mac.
 
 ## Visualizações
 

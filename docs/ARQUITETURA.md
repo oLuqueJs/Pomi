@@ -50,6 +50,12 @@ enquanto há movimento, por no máximo 1,9 s.
 Com `@Observable`, quem lê `clock` é refeito a cada segundo. Por isso o relógio vive em views mínimas. Lido direto na
 cena, ele fazia o SwiftUI remontar todos os menus.
 
+### Atualização sem interromper
+
+`Updater` consulta `releases/latest`, baixa o ZIP e confere origem, SHA-256, assinatura, identificador e versão. O pacote
+fica preparado no mesmo volume e substitui o app em `applicationWillTerminate`, de forma atômica. A versão completa vem da
+chave `PomiVersion`, gravada por `package-app.sh`; sem ela (build local), o app não se atualiza.
+
 ### Compila sem o Xcode
 
 No SDK 27, `@State` é uma macro cujo plugin só acompanha o Xcode. O alias `@Local` usa o property wrapper original.

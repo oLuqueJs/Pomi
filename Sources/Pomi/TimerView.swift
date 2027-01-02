@@ -8,6 +8,7 @@ struct TimerView: View {
 
     @Bindable var model: AppModel
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let palette = model.palette(scheme)
@@ -23,6 +24,7 @@ struct TimerView: View {
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
+        .onAppear { model.openSettings = { openSettings() } }
         .onHover { inside in
             model.hovering = inside
             if !inside { model.hovered = nil; model.pressed = nil }
@@ -63,19 +65,6 @@ private struct Face: View {
         }
         .padding(.top, Self.top)
         .padding(.bottom, Self.bottom)
-        .overlay(alignment: .topTrailing) { tools }
-    }
-
-    /// No lugar onde o macOS põe as ações da janela, na linha dos botões de fechar e minimizar.
-    private var tools: some View {
-        HStack(spacing: 0) {
-            icon(.viz, "circle.lefthalf.filled", "Mudar visualização: \(model.prefs.viz.next.title)") { model.nextViz() }
-            icon(.compact, "arrow.down.right.and.arrow.up.left", "Modo compacto") { model.toggleCompact() }
-            SettingsTap(model: model, tone: tone(0.08))
-        }
-        .padding(.top, 1).padding(.trailing, 8)
-        .opacity(model.hovering ? 1 : 0)
-        .animation(.smooth(duration: 0.25), value: model.hovering)
     }
 
     private var phases: some View {
@@ -254,6 +243,35 @@ private struct Face: View {
     }
 }
 
+/// Ações da janela, na linha dos botões de fechar e minimizar. Vivem num acessório da barra de título:
+/// desenhadas no conteúdo, ficariam embaixo dela e não receberiam cliques.
+struct WindowTools: View {
+    let model: AppModel
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ink = Color(hex: model.palette(scheme).ink)
+        HStack(spacing: 0) {
+            button(.viz, "circle.lefthalf.filled", "Mudar visualização: \(model.prefs.viz.next.title)", ink) { model.nextViz() }
+            button(.compact, "arrow.down.right.and.arrow.up.left", "Modo compacto", ink) { model.toggleCompact() }
+            button(.settings, "gearshape", "Ajustes", ink) { model.openSettings?() }
+        }
+        .foregroundStyle(ink)
+        .padding(.trailing, 8)
+        .frame(height: 28)
+        .fixedSize()
+        .opacity(model.hovering || model.toolsHovered ? 1 : 0)
+        .animation(.smooth(duration: 0.25), value: model.hovering || model.toolsHovered)
+        .onHover { model.toolsHovered = $0 }
+    }
+
+    private func button(_ id: Control, _ symbol: String, _ label: String, _ ink: Color, _ action: @escaping () -> Void) -> some View {
+        Tap(model: model, id: id, label: label, action: action) {
+            Glyph(symbol: symbol, lit: model.hovered == id, tone: ink.opacity(0.08))
+        }
+    }
+}
+
 /// Os minutos gravados no mostrador do Relógio.
 private struct Numerals: View {
     let lap: Int
@@ -341,17 +359,6 @@ private struct Glyph: View {
             .frame(width: d, height: d)
             .background(tone.opacity(lit ? 1 : 0), in: .circle)
             .contentShape(Circle())
-    }
-}
-
-private struct SettingsTap: View {
-    let model: AppModel
-    let tone: Color
-    @Environment(\.openSettings) private var openSettings
-    var body: some View {
-        Tap(model: model, id: .settings, label: "Ajustes") { openSettings() } content: {
-            Glyph(symbol: "gearshape", lit: model.hovered == .settings, tone: tone)
-        }
     }
 }
 

@@ -51,6 +51,7 @@ final class AppModel {
     let motion = Motion()
 
     var hovering = false
+    var toolsHovered = false
     var hovered: Control?
     var pressed: Control?
     /// Teclas sem modificador só valem com a janela do timer em foco.
@@ -65,6 +66,9 @@ final class AppModel {
     }
 
     @ObservationIgnored weak var window: NSWindow?
+    @ObservationIgnored private weak var tools: NSTitlebarAccessoryViewController?
+    /// Emprestada da TimerView: a ação só existe no ambiente da cena.
+    @ObservationIgnored var openSettings: (() -> Void)?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var alertLoop: Task<Void, Never>?
     @ObservationIgnored private var activity: NSObjectProtocol?
@@ -90,6 +94,7 @@ final class AppModel {
         Notifier.shared.setUp()
         applyAppearance()
         HotKey.set(prefs.hotKey)
+        if persists { Updater.shared.startAutomaticChecks { [unowned self] in prefs.autoUpdate } }
     }
 
     private func save(_ value: some Encodable, _ key: String) {
@@ -281,7 +286,16 @@ final class AppModel {
             }
             observe(NSWindow.didResizeNotification) { $0.updateWindowButtons() }
             // A janela some sob o cursor e o sistema não avisa que ele saiu.
-            observe(NSWindow.didMiniaturizeNotification) { $0.hovering = false; $0.hovered = nil; $0.pressed = nil }
+            observe(NSWindow.didMiniaturizeNotification) { $0.hovering = false; $0.toolsHovered = false; $0.hovered = nil; $0.pressed = nil }
+        }
+        if tools == nil {
+            let accessory = NSTitlebarAccessoryViewController()
+            let view = NSHostingView(rootView: WindowTools(model: self))
+            view.frame.size = view.fittingSize
+            accessory.view = view
+            accessory.layoutAttribute = .trailing
+            w.addTitlebarAccessoryViewController(accessory)
+            tools = accessory
         }
         window = w
         windowIsKey = w.isKeyWindow
@@ -300,6 +314,7 @@ final class AppModel {
     private func updateWindowButtons() {
         guard let window else { return }
         let compact = TimerView.isCompact(window.frame.size)
+        if let tools, tools.isHidden != compact { tools.isHidden = compact }
         for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             guard let button = window.standardWindowButton(b), button.isHidden != compact else { continue }
             button.isHidden = compact

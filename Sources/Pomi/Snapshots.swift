@@ -168,6 +168,7 @@ enum Snapshots {
             }
         }
         func hover(_ on: Bool) { m.hovering = on }
+        if ProcessInfo.processInfo.environment["POMI_CLICKS"] != nil { await clickCheck(m, w, dir); return }
         await shot("0-inicio")
         hover(true); await shot("1-hover")
         m.toggleCompact(); await shot("2-compacta")
@@ -180,6 +181,54 @@ enum Snapshots {
         w.performZoom(nil); await shot("8-zoom"); w.performZoom(nil); await shot("9-zoom-volta")
         print("comportamento", w.collectionBehavior, "ativo", NSApp.isActive, "politica", NSApp.activationPolicy().rawValue); NSApp.activate(); w.makeKeyAndOrderFront(nil)
         try? await Task.sleep(for: .seconds(1)); w.toggleFullScreen(nil); await shot("A-tela-cheia"); w.toggleFullScreen(nil); await shot("B-volta")
+    }
+
+    private static func click(_ w: NSWindow, _ x: Double, _ yFromTop: Double) async {
+        for type in [NSEvent.EventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+            let e = NSEvent.mouseEvent(with: type, location: CGPoint(x: x, y: w.frame.height - yFromTop), modifierFlags: [],
+                                       timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
+                                       context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            NSApp.postEvent(e, atStart: false)
+            try? await Task.sleep(for: .milliseconds(120))
+        }
+        try? await Task.sleep(for: .milliseconds(900))
+    }
+
+    /// Clica nos ícones da janela e percorre as abas dos Ajustes.
+    private static func clickCheck(_ m: AppModel, _ w: NSWindow, _ dir: String) async {
+        NSApp.activate(); w.makeKeyAndOrderFront(nil); w.ignoresMouseEvents = false
+        try? await Task.sleep(for: .seconds(1))
+        m.hovering = true
+        try? await Task.sleep(for: .milliseconds(600))
+        func save(_ w: NSWindow, _ name: String) {
+            guard let v = w.contentView?.superview, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+            v.cacheDisplay(in: v.bounds, to: rep); write(rep, "\(dir)/\(name).png")
+        }
+        save(w, "click-0")
+        for _ in 0..<2 {
+            await click(w, w.frame.width / 2, w.frame.height - 46)
+            print("controle: Pausar/Retomar -> rodando", m.engine.isRunning)
+        }
+        for x in stride(from: w.frame.width - 130, to: w.frame.width, by: 12) {
+            m.hovered = nil
+            let before = (m.prefs.viz, w.frame.size)
+            await click(w, x, 15)
+            let s = NSApp.windows.first { $0 !== w && $0.isVisible && $0.toolbar != nil }
+            print("x=\(x - w.frame.width)", "sobre", m.hovered as Any, "viz", before.0, "->", m.prefs.viz, "tam", before.1, "->", w.frame.size, "ajustes", s != nil)
+            if TimerView.isCompact(w.frame.size) { m.toggleCompact(); try? await Task.sleep(for: .milliseconds(600)) }
+            if let s { await settings(s, save); s.close(); w.makeKeyAndOrderFront(nil); m.hovering = true }
+        }
+    }
+
+    private static func settings(_ s: NSWindow, _ save: (NSWindow, String) -> Void) async {
+        for i in s.toolbar?.items.indices ?? 0..<0 {
+            guard let item = s.toolbar?.items[i], let action = item.action else { continue }
+            NSApp.sendAction(action, to: item.target, from: item)
+            for ms in [80, 1200] {
+                try? await Task.sleep(for: .milliseconds(ms))
+                print("  aba", i, item.label, "após", ms, "ms:", s.title, s.frame); save(s, "tab-\(i)-\(ms)")
+            }
+        }
     }
 
     // MARK: Imagens do README

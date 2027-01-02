@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         #if DEBUG
         if let dir = ProcessInfo.processInfo.environment["POMI_SNAPSHOT"] { Snapshots.run(dir); return }
+        if ProcessInfo.processInfo.environment["POMI_UPDATE"] != nil { Task { await Updater.shared.debugRun() }; return }
         #endif
         let model = AppModel.shared
         model.launch()
@@ -14,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return e
         }
     }
+    func applicationWillTerminate(_: Notification) { Updater.shared.installIfReady() }
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
 }
 
@@ -33,6 +35,9 @@ struct PomiApp: App {
         .defaultSize(TimerView.defaultSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) {
+                Button("Verificar Atualizações…") { Updater.shared.checkFromMenu() }
+            }
             CommandMenu("Timer") { TimerCommands(model: model) }
         }
 
@@ -106,6 +111,9 @@ private struct MenuBarContent: View {
         Button("Abrir Pomi") { NSApp.activate(); openWindow(id: "main") }
         Button("Ajustes…") { NSApp.activate(); openSettings() }
         Divider()
+        if case .ready(let v) = Updater.shared.state {
+            Button("Reiniciar para atualizar (\(v))") { Updater.shared.restart() }
+        }
         Button("Encerrar") { NSApp.terminate(nil) }
     }
 }

@@ -42,6 +42,13 @@ Não. Só entram focos concluídos.
 
 Encerrar o Pomi descarta a fase em andamento. Ajustes e histórico são mantidos.
 
+### Como o Pomi se atualiza?
+
+Ao abrir e uma vez por dia, ele procura uma versão estável nova no GitHub, baixa e instala quando você encerra o app.
+Para não esperar, use **Pomi > Verificar Atualizações…** e escolha **Reiniciar**. Para desligar, vá em **Ajustes > Timer**.
+
+A busca automática existe a partir da versão 1.2.0; quem usa uma anterior precisa baixar essa à mão.
+
 ### Como apago tudo?
 
 Encerre o app, mova-o para o Lixo e rode:

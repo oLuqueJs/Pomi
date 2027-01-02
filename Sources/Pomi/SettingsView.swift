@@ -15,7 +15,7 @@ struct SettingsView: View {
             }
         }
         var height: CGFloat {
-            switch self { case .timer: 560; case .look: 640; case .alerts: 330; case .history: 270 }
+            switch self { case .timer: 660; case .look: 640; case .alerts: 330; case .history: 270 }
         }
     }
 
@@ -111,6 +111,47 @@ private struct TimerTab: View {
                     atLogin = !on
                 }
             }
+        }
+        UpdateSection(model: model)
+    }
+}
+
+private struct UpdateSection: View {
+    @Bindable var model: AppModel
+    private let updater = Updater.shared
+
+    var body: some View {
+        Section("Atualizações") {
+            Toggle(isOn: $model.prefs.autoUpdate) {
+                Text("Atualizar automaticamente")
+                Text("Baixa do GitHub e instala quando você encerra o Pomi")
+            }
+            .onChange(of: model.prefs.autoUpdate) { _, on in if on { Task { await updater.check() } } }
+            LabeledContent {
+                if case .ready = updater.state {
+                    Button("Reiniciar") { updater.restart() }
+                } else {
+                    Button("Verificar agora") { Task { await updater.check() } }.disabled(busy)
+                }
+            } label: {
+                Text("Versão \(updater.installed.map { "\($0)" } ?? "de desenvolvimento")")
+                if let status { Text(status) }
+            }
+        }
+    }
+
+    private var busy: Bool {
+        switch updater.state { case .checking, .downloading: true; default: false }
+    }
+    private var status: String? {
+        switch updater.state {
+        case .idle: nil
+        case .checking: "Verificando…"
+        case .current: "É a mais recente"
+        case .downloading(let v): "Baixando a \(v)…"
+        case .ready(let v):
+            model.engine.isIdle ? "A \(v) está pronta para instalar" : "A \(v) está pronta. Reiniciar descarta a fase em andamento"
+        case .failed(let m): m
         }
     }
 }
