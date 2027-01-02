@@ -15,7 +15,8 @@ se quiser.
 
 ## O que o Pomi acessa
 
-- **Rede:** nada. O app não faz conexões.
+- **Rede:** só o GitHub, para procurar e baixar atualizações: ao abrir e uma vez por dia. Nenhum dado seu é enviado. Desligue em **Ajustes > Timer > Atualizar automaticamente**.
+- **Atualizações:** o pacote só é aceito se vier das releases deste repositório e conferir com o SHA-256 publicado, a assinatura, o identificador e a versão. Como o app não é notarizado, a confiança está na conta do GitHub que publica as releases.
 - **Dados:** ajustes e histórico ficam nas preferências locais do seu usuário (`local.pomi.Pomi`).
 - **Permissões:** notificações e, se você ativar, abertura ao iniciar o Mac. O atalho global não exige Acessibilidade.
 

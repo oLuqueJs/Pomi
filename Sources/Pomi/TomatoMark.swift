@@ -23,35 +23,42 @@ struct TomatoMark: Shape {
         return mark.applying(CGAffineTransform(translationX: r.midX - 50 * u, y: r.midY - 50 * u).scaledBy(x: u, y: u))
     }
 
+    private static func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+
     // Desenhados uma vez, numa grade de 100 × 100.
+    /// Cinco sépalas finas e um cabo curto e torto, como no tomate de verdade.
     private static let leaves: Path = {
-        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
-        var p = Path()
-        p.move(to: pt(47, 3))
-        p.addLine(to: pt(54, 3))
-        p.addQuadCurve(to: pt(55, 17), control: pt(53.5, 10))
-        p.addQuadCurve(to: pt(76, 19), control: pt(66, 13))
-        p.addQuadCurve(to: pt(58, 27), control: pt(68, 27))
-        p.addQuadCurve(to: pt(50, 41), control: pt(56, 35))
-        p.addQuadCurve(to: pt(42, 27), control: pt(44, 35))
-        p.addQuadCurve(to: pt(24, 19), control: pt(32, 27))
-        p.addQuadCurve(to: pt(46, 17), control: pt(34, 13))
-        p.addQuadCurve(to: pt(47, 3), control: pt(47.5, 10))
-        p.closeSubpath()
-        return p
+        let c = pt(50, 26)
+        func sepal(_ tip: CGPoint, _ above: CGPoint, _ below: CGPoint) -> Path {
+            var p = Path()
+            p.move(to: pt(c.x, c.y - 4))
+            p.addQuadCurve(to: tip, control: above)
+            p.addQuadCurve(to: pt(c.x, c.y + 5), control: below)
+            p.closeSubpath()
+            return p
+        }
+        var stem = Path()
+        stem.move(to: pt(46.5, 26))
+        stem.addQuadCurve(to: pt(53, 6), control: pt(47, 14))
+        stem.addLine(to: pt(60, 9))
+        stem.addQuadCurve(to: pt(53.5, 26), control: pt(53.5, 16))
+        stem.closeSubpath()
+        return [
+            sepal(pt(20, 27), pt(34, 15), pt(36, 30)), sepal(pt(80, 27), pt(66, 15), pt(64, 30)),
+            sepal(pt(33, 46), pt(36, 28), pt(46, 38)), sepal(pt(67, 46), pt(64, 28), pt(54, 38)),
+        ].reduce(stem) { $0.union($1) }
     }()
 
     /// Mais largo que alto, com ombros cheios e um vão em volta das folhas.
     private static let body: Path = {
-        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
         var p = Path()
         p.move(to: pt(50, 23))
-        p.addCurve(to: pt(95, 58), control1: pt(74, 14), control2: pt(95, 32))
-        p.addCurve(to: pt(50, 97), control1: pt(95, 83), control2: pt(75, 97))
-        p.addCurve(to: pt(5, 58), control1: pt(25, 97), control2: pt(5, 83))
-        p.addCurve(to: pt(50, 23), control1: pt(5, 32), control2: pt(26, 14))
+        p.addCurve(to: pt(96, 56), control1: pt(74, 13), control2: pt(96, 29))
+        p.addCurve(to: pt(50, 95), control1: pt(96, 80), control2: pt(77, 95))
+        p.addCurve(to: pt(4, 56), control1: pt(23, 95), control2: pt(4, 80))
+        p.addCurve(to: pt(50, 23), control1: pt(4, 29), control2: pt(26, 13))
         p.closeSubpath()
-        return p.subtracting(leaves.union(leaves.strokedPath(StrokeStyle(lineWidth: 7, lineJoin: .round))))
+        return p.subtracting(leaves.union(leaves.strokedPath(StrokeStyle(lineWidth: 6, lineJoin: .round))))
     }()
 
     /// Imagem-modelo para a barra de menus; o sistema aplica a cor.

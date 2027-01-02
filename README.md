@@ -29,19 +29,21 @@
 
 ## Por que Pomi
 
-- **Só o tempo.** Com o timer rodando, os controles desaparecem. Passe o mouse e eles voltam.
+- **Dê corda.** Gire a borda do círculo para escolher os minutos, como num timer de cozinha. O trackpad responde a cada um.
+- **Só o tempo.** Com o timer rodando, os controles dão lugar à hora em que ele termina. Passe o mouse e eles voltam.
 - **Impossível de perder.** Ao terminar: notificação com botões para iniciar ou pular, som, e a janela vem à frente sem roubar o foco do que você digita.
 - **Leve.** Cerca de 2% de um núcleo com o timer rodando, medido num Mac com Apple Silicon. Nenhuma dependência.
 - **Seu.** Seis visualizações, 16 paletas, uma personalizada e qualquer fonte instalada no Mac.
-- **Privado.** Sem conta, sem rede, sem telemetria. O histórico fica no seu Mac.
+- **Sempre atual.** Baixa as versões novas do GitHub, confere o SHA-256 e instala quando você encerra o app. Dá para desligar.
+- **Privado.** Sem conta e sem telemetria. A única conexão é a busca por atualizações, e o histórico fica no seu Mac.
 
 ## Visualizações
 
 | Anel | Relógio | Minutos |
 | :---: | :---: | :---: |
-| <img src="docs/images/anel.png" alt="Anel que se esvazia em volta do tempo" /> | <img src="docs/images/relogio.png" alt="Sessenta traços em círculo, no tema Tokyo Night" /> | <img src="docs/images/minutos.png" alt="Um ponto para cada minuto, no tema Gruvbox" /> |
+| <img src="docs/images/anel.png" alt="Anel que se recolhe e deixa uma marca por minuto passado" /> | <img src="docs/images/relogio.png" alt="Mostrador de 60 minutos com numeração, no tema Tokyo Night" /> | <img src="docs/images/minutos.png" alt="Um ponto para cada minuto, no tema Gruvbox" /> |
 | **Eclipse** | **Linha** | **Tomate** |
-| <img src="docs/images/eclipse.png" alt="Disco que mingua como a lua, no tema Catppuccin Mocha" /> | <img src="docs/images/linha.png" alt="Uma linha que encurta, no tema Osso" /> | <img src="docs/images/tomate.png" alt="O tomate da marca, que perde uma fatia conforme o tempo passa" /> |
+| <img src="docs/images/eclipse.png" alt="Disco que mingua como a lua, no tema Catppuccin Mocha" /> | <img src="docs/images/linha.png" alt="Uma linha que encurta sobre uma régua de minutos, no tema Osso" /> | <img src="docs/images/tomate.png" alt="O tomate da marca, que perde uma fatia conforme o tempo passa" /> |
 
 Pressione <kbd>V</kbd> para trocar.
 
@@ -53,7 +55,7 @@ O padrão é preto e branco e acompanha o modo claro ou escuro do sistema.
 
 Também inclui Gruvbox, Catppuccin (Mocha e Latte), Nord, Tokyo Night, Rosé Pine (e Dawn), Dracula, Everforest, Solarized, Kanagawa e duas próprias, Osso e Cobalto.
 
-Prefere as suas? Escolha **Personalizada** e defina as cinco cores.
+Prefere as suas? Escolha **Sua** e defina as cinco cores.
 
 As fontes vão de San Francisco e New York a qualquer outra instalada, com peso e tamanho ajustáveis.
 
@@ -77,7 +79,7 @@ shasum -a 256 Pomi-*.zip
 | Tecla | Ação |
 | --- | --- |
 | <kbd>Espaço</kbd> | Iniciar ou pausar |
-| <kbd>↑</kbd> <kbd>↓</kbd> ou rolagem | Ajustar os minutos com o timer parado |
+| <kbd>↑</kbd> <kbd>↓</kbd>, rolagem ou girar o mostrador | Ajustar os minutos com o timer parado |
 | <kbd>↑</kbd> | Somar 1 minuto com o timer em andamento |
 | <kbd>V</kbd> | Próxima visualização |
 | <kbd>⌘</kbd> <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> | Foco, pausa, pausa longa |
@@ -104,7 +106,7 @@ As versões são publicadas pelo [semantic-release](https://semantic-release.git
 ## Comunidade
 
 - [Guia de uso](docs/GUIA.md) e perguntas frequentes
-- [Como contribuir](CONTRIBUTING.md) e a [arquitetura](docs/ARQUITETURA.md) do app
+- [Como contribuir](CONTRIBUTING.md) a [arquitetura](docs/ARQUITETURA.md) e a [identidade visual](docs/design/brand-spec.md)
 - [Relatar um erro, sugerir uma ideia ou propor uma paleta](https://github.com/oLuqueJs/Pomi/issues/new/choose)
 - [Código de conduta](CODE_OF_CONDUCT.md), [segurança](SECURITY.md) e [suporte](SUPPORT.md)
 
