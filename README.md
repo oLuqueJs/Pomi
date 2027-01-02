@@ -33,7 +33,7 @@
 - **Só o tempo.** Com o timer rodando, os controles dão lugar à hora em que ele termina. Passe o mouse e eles voltam.
 - **Impossível de perder.** Ao terminar: notificação com botões para iniciar ou pular, som, e a janela vem à frente sem roubar o foco do que você digita.
 - **Leve.** Cerca de 2% de um núcleo com o timer rodando, medido num Mac com Apple Silicon. Nenhuma dependência.
-- **Seu.** Seis visualizações, 16 paletas, uma personalizada e qualquer fonte instalada no Mac.
+- **Seu.** Seis visualizações, 18 paletas, uma personalizada e qualquer fonte instalada no Mac.
 - **Sempre atual.** Baixa as versões novas do GitHub, confere o SHA-256 e instala quando você encerra o app. Dá para desligar.
 - **Privado.** Sem conta e sem telemetria. A única conexão é a busca por atualizações, e o histórico fica no seu Mac.
 
@@ -53,7 +53,7 @@ Pressione <kbd>V</kbd> para trocar.
 
 O padrão é preto e branco e acompanha o modo claro ou escuro do sistema.
 
-Também inclui Gruvbox, Catppuccin (Mocha e Latte), Nord, Tokyo Night, Rosé Pine (e Dawn), Dracula, Everforest, Solarized, Kanagawa e duas próprias, Osso e Cobalto.
+Também inclui Gruvbox, Catppuccin (Mocha e Latte), Nord, Tokyo Night, Rosé Pine (e Dawn), Dracula, Everforest, Solarized, Kanagawa e as próprias: Osso, Cobalto e Rayo Paradise (escura e clara), esta vinda do [RetroX](https://github.com/oLuqueJs/retrox).
 
 Prefere as suas? Escolha **Sua** e defina as cinco cores.
 

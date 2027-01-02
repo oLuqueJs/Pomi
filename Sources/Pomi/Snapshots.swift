@@ -30,6 +30,8 @@ enum Snapshots {
             ("0-idle", AnyView(TimerView(model: AppModel(prefs: prefs("light")))), big),
             ("0-idle-ticks", AnyView(TimerView(model: AppModel(prefs: prefs("dark", "", 2, .ticks)))), CGSize(width: 340, height: 500)),
             ("0-paused", AnyView(paused()), big),
+            ("a-rayo", AnyView(timer(prefs("rayo"), 640)), big),
+            ("a-rayo-light", AnyView(timer(prefs("rayo-light"), 640)), big),
             ("7-compact", AnyView(timer(prefs("light"), 700)), small),
             ("8-compact-line", AnyView(timer(prefs("nord", "", 2, .ring), 700)), small),
             ("8-compact-hover", AnyView(timer(prefs("nord"), 700, true)), small),
