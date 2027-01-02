@@ -341,6 +341,8 @@ final class AppModel {
 
     #if DEBUG
     func debugStart(elapsed: TimeInterval) {
+        // Parado antes, senão uma segunda chamada não teria efeito.
+        engine.reset()
         engine.start(at: now() - elapsed)
         seconds = Int(engine.remaining(at: now()).rounded(.up))
     }

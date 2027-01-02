@@ -279,7 +279,8 @@ private struct Numerals: View {
     var body: some View {
         ZStack {
             ForEach(0..<12, id: \.self) { i in
-                let a = Double(i) / 12 * 2 * .pi - .pi / 2, r = side / 2 - side * 0.062 - 13
+                let a: CGFloat = CGFloat(i) / 6 * CGFloat.pi - CGFloat.pi / 2
+                let r: CGFloat = side / 2 - side * 0.062 - 13
                 Text("\(i * lap / 12)").offset(x: r * cos(a), y: r * sin(a))
             }
         }
@@ -310,13 +311,15 @@ private struct DialGrip: NSViewRepresentable {
 
         private func angle(_ e: NSEvent) -> Double {
             let p = convert(e.locationInWindow, from: nil)
-            return atan2(p.x - bounds.midX, (p.y - bounds.midY) * (isFlipped ? -1 : 1))
+            let dy: CGFloat = isFlipped ? bounds.midY - p.y : p.y - bounds.midY
+            return Double(atan2(p.x - bounds.midX, dy))
         }
         override func mouseDown(with e: NSEvent) { last = angle(e); turned = 0; NSCursor.closedHand.push() }
         override func mouseDragged(with e: NSEvent) {
             model.wind(true)
             let a = angle(e)
-            turned += remainder(a - last, 2 * .pi) / (.pi / 30)
+            let delta: Double = remainder(a - last, 2 * Double.pi)
+            turned += delta * 30 / Double.pi
             last = a
             let steps = Int(turned.rounded())
             guard steps != 0 else { return }
