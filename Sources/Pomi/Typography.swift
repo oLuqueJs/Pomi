@@ -22,7 +22,7 @@ struct Typeface {
     let weight: Int
 
     static let weights: [(name: String, value: NSFont.Weight)] =
-        [("Leve", .light), ("Normal", .regular), ("Forte", .bold), ("Máximo", .black)]
+        [("Leve", .light), ("Normal", .regular), ("Forte", .semibold), ("Máximo", .heavy)]
 
     static let featured: [(id: String, name: String)] = {
         let installed = Set(NSFontManager.shared.availableFontFamilies)

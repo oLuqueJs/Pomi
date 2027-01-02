@@ -6,12 +6,12 @@
 2. Quando o Pomi avisar, faça uma **pausa** (5 min).
 3. Depois de quatro focos, faça uma **pausa longa** (15 min).
 
-Os pontos no canto inferior direito mostram em que foco do ciclo você está. Todos os tempos e o tamanho do ciclo
+Cada tomate abaixo do tempo é um foco do ciclo: os cheios já foram concluídos. Todos os tempos e o tamanho do ciclo
 mudam em **Ajustes > Timer**.
 
 ## No dia a dia
 
-- **Ajuste rápido:** com o timer parado, role sobre a janela ou use <kbd>↑</kbd> e <kbd>↓</kbd>.
+- **Ajuste rápido:** com o timer parado, gire a borda do círculo (no Anel e no Relógio), role sobre a janela ou use <kbd>↑</kbd> e <kbd>↓</kbd>.
 - **Mais um pouco:** com o timer em andamento, <kbd>↑</kbd> soma 1 minuto.
 - **Pouco espaço:** <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>M</kbd> reduz a janela; combine com <kbd>⌘</kbd> <kbd>T</kbd> para mantê-la sempre visível.
 - **Sem as mãos:** ative o início automático de pausas e focos em **Ajustes > Timer**.

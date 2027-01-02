@@ -37,8 +37,8 @@ Um único `Task` dorme até a próxima virada do dígito. Numa sessão de 25 min
 
 ### Animação como função do tempo
 
-`Motion` calcula posição e ondulação a partir do instante da última ação. A taxa cheia da tela só é usada
-enquanto há movimento, por 2,6 s.
+`Motion` calcula posição, espessura e o toque do alarme a partir do instante da última ação. A taxa cheia da tela só é usada
+enquanto há movimento, por no máximo 1,9 s.
 
 ### Dígitos em Core Animation
 

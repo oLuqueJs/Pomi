@@ -16,6 +16,9 @@ enum Snapshots {
             m.hovering = hover
             return TimerView(model: m)
         }
+        func paused() -> TimerView {
+            let m = AppModel(prefs: prefs("light")); m.debugStart(elapsed: 640); m.debugPause(); return TimerView(model: m)
+        }
         let big = TimerView.defaultSize, small = TimerView.compactSize
         let shots: [(String, AnyView, CGSize)] = [
             ("1-tomato", AnyView(timer(prefs("light", "", 2, .tomato), 640, true)), big),
@@ -24,16 +27,20 @@ enum Snapshots {
             ("4-dots", AnyView(timer(prefs("gruvbox", ".mono", 2, .dots), 640)), big),
             ("5-eclipse", AnyView(timer(prefs("mocha", ".rounded", 2, .eclipse), 800)), big),
             ("6-line", AnyView(timer(prefs("bone", ".serif", 1, .line), 640)), big),
+            ("0-idle", AnyView(TimerView(model: AppModel(prefs: prefs("light")))), big),
+            ("0-idle-ticks", AnyView(TimerView(model: AppModel(prefs: prefs("dark", "", 2, .ticks)))), CGSize(width: 340, height: 500)),
+            ("0-paused", AnyView(paused()), big),
             ("7-compact", AnyView(timer(prefs("light"), 700)), small),
             ("8-compact-line", AnyView(timer(prefs("nord", "", 2, .ring), 700)), small),
             ("8-compact-hover", AnyView(timer(prefs("nord"), 700, true)), small),
         ] + SettingsView.Tab.allCases.map { t in
-            ("9-" + "\(t)", AnyView(SettingsView(model: AppModel(prefs: prefs(t == .look ? "custom" : "light")), tab: t)), CGSize(width: 500, height: 560))
+            ("9-" + "\(t)", AnyView(SettingsPane(model: AppModel(prefs: prefs(t == .look ? "custom" : "light")), tab: t)), CGSize(width: 480, height: t.height))
         }
         Task {
             exportIcon(dir)
             await docs(dir)
             await rollCheck(dir)
+            await motionCheck(dir)
             for (name, view, size) in shots {
                 let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
                 host.frame = CGRect(origin: .zero, size: size)
@@ -97,6 +104,57 @@ enum Snapshots {
         w.close()
     }
 
+    /// Gira o mostrador com eventos de mouse de verdade e captura o alarme tocando.
+    private static func motionCheck(_ dir: String) async {
+        let size = TimerView.defaultSize
+        for viz in [VizStyle.ring, .ticks] {
+            var p = Prefs(); p.viz = viz; p.theme = "light"
+            let m = AppModel(prefs: p), s = Stage(AnyView(TimerView(model: m)), size)
+            try? await Task.sleep(for: .milliseconds(400))
+            let c = CGPoint(x: size.width / 2, y: size.height - 40 - 28 - 20 - (size.height - 172) / 2)
+            func send(_ type: NSEvent.EventType, _ degrees: Double) {
+                let a = degrees * .pi / 180, r = 126.0
+                let e = NSEvent.mouseEvent(with: type, location: CGPoint(x: c.x + r * sin(a), y: c.y + r * cos(a)), modifierFlags: [],
+                                           timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: s.window.windowNumber,
+                                           context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                s.window.sendEvent(e)
+            }
+            send(.leftMouseDown, 150)
+            for d in stride(from: 150.0, through: 240, by: 3) { send(.leftMouseDragged, d) }
+            try? await Task.sleep(for: .milliseconds(1800))
+            write(s.capture(), "\(dir)/wind-\(viz)-hold.png")
+            print("corda", viz, m.clock, m.winding)
+            send(.leftMouseUp, 240)
+            try? await Task.sleep(for: .milliseconds(1800))
+            write(s.capture(), "\(dir)/wind-\(viz)-done.png")
+            print("solto", viz, m.clock, m.winding)
+            s.close()
+        }
+        for viz in VizStyle.allCases {
+            var p = Prefs(); p.viz = viz; p.theme = "light"
+            let m = AppModel(prefs: p), s = Stage(AnyView(TimerView(model: m)), size)
+            try? await Task.sleep(for: .milliseconds(300))
+            m.motion.kick(offset: -0.9, ring: true, at: now())
+            for i in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(300))
+                write(s.capture(), "\(dir)/alarm-\(viz)-\(i).png")
+            }
+            s.close()
+        }
+        // A janela de Ajustes de verdade, com a barra de abas do sistema.
+        let items = NSApp.mainMenu?.items.first?.submenu?.items ?? []
+        if let item = items.first(where: { $0.keyEquivalent == "," }), let action = item.action {
+            NSApp.sendAction(action, to: item.target, from: item)
+            try? await Task.sleep(for: .milliseconds(900))
+            for w in NSApp.windows where w.isVisible && w.toolbar != nil {
+                guard let v = w.contentView?.superview, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
+                v.cacheDisplay(in: v.bounds, to: rep)
+                write(rep, dir + "/settings-window.png")
+                w.close()
+            }
+        }
+    }
+
     // MARK: Imagens do README
 
     private static func docs(_ dir: String) async {
@@ -122,8 +180,8 @@ enum Snapshots {
             stage.close()
         }
         var look = Prefs(); look.theme = "light"
-        let settings = CGSize(width: 500, height: 560)
-        let s = Stage(AnyView(SettingsView(model: AppModel(prefs: look), tab: .look)), settings)
+        let settings = CGSize(width: 480, height: 640)
+        let s = Stage(AnyView(SettingsPane(model: AppModel(prefs: look), tab: .look)), settings)
         try? await Task.sleep(for: .milliseconds(400))
         write(framed([s.capture()], settings), "\(dir)/doc-ajustes.png")
         s.close()
@@ -148,7 +206,7 @@ enum Snapshots {
         stages.forEach { $0.close() }
     }
 
-    private final class Stage {
+    @MainActor private final class Stage {
         let host: NSHostingView<AnyView>, window: NSWindow
         init(_ view: AnyView, _ size: CGSize) {
             host = NSHostingView(rootView: AnyView(view.frame(width: size.width, height: size.height)))

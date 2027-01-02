@@ -2,9 +2,9 @@ import PomiCore
 import SwiftUI
 
 struct TimerView: View {
-    static let defaultSize = CGSize(width: 340, height: 500)
-    static let compactSize = CGSize(width: 220, height: 104)
-    static func isCompact(_ s: CGSize) -> Bool { s.height < 300 || s.width < 310 }
+    static let defaultSize = CGSize(width: 320, height: 456)
+    static let compactSize = CGSize(width: 208, height: 80)
+    static func isCompact(_ s: CGSize) -> Bool { s.height < 320 || s.width < 270 }
 
     @Bindable var model: AppModel
     @Environment(\.colorScheme) private var scheme
@@ -18,13 +18,13 @@ struct TimerView: View {
                 Color(hex: palette.background)
                 Face(model: model, size: g.size, ink: palette.ink, paper: palette.background, fill: fill)
             }
-            .animation(.smooth(duration: 0.6), value: palette)
-            .animation(.smooth(duration: 0.6), value: model.engine.phase)
+            .animation(.smooth(duration: 0.5), value: palette)
+            .animation(.smooth(duration: 0.5), value: model.engine.phase)
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
         .onHover { inside in
-            withAnimation(.smooth(duration: 0.3)) { model.hovering = inside }
+            model.hovering = inside
             if !inside { model.hovered = nil; model.pressed = nil }
             model.showWindowButtons(inside)
         }
@@ -35,33 +35,80 @@ private struct Face: View {
     let model: AppModel
     let size: CGSize
     let ink, paper, fill: UInt32
+    @Namespace private var tabs
 
     private var type: Typeface { Typeface(family: model.prefs.font, weight: model.prefs.weight) }
     private var controlsVisible: Bool { model.hovering || !model.engine.isRunning }
-    private var isPaused: Bool { if case .paused = model.engine.status { true } else { false } }
-    private let pad: CGFloat = 26
+    private func tone(_ o: Double) -> Color { Color(hex: ink).opacity(o) }
+
+    private static let margin: CGFloat = 32, top: CGFloat = 40, tabsHeight: CGFloat = 28, bar: CGFloat = 36, bottom: CGFloat = 28
 
     var body: some View {
         Group {
-            if TimerView.isCompact(size) { compact } else { poster }
+            if TimerView.isCompact(size) { compact } else { full }
         }
         .foregroundStyle(Color(hex: ink))
         .frame(width: size.width, height: size.height)
-        .animation(.smooth(duration: 0.35), value: controlsVisible)
+        .animation(.smooth(duration: 0.3), value: controlsVisible)
     }
 
-    // MARK: Pôster
+    // MARK: Janela
 
-    private var poster: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-            stage(CGSize(width: max(1, size.width - pad * 2), height: max(1, size.height - 42 - 20 - 46 - 24)))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            footer
+    private var full: some View {
+        let stageSize = CGSize(width: max(1, size.width - Self.margin * 2),
+                               height: max(1, size.height - Self.top - Self.tabsHeight - Self.bar - Self.bottom - 40))
+        return VStack(spacing: 20) {
+            phases.frame(height: Self.tabsHeight)
+            stage(stageSize).frame(width: stageSize.width, height: stageSize.height)
+            bar
         }
-        .padding(.horizontal, pad)
-        .padding(.top, 42)
-        .padding(.bottom, 24)
+        .padding(.top, Self.top)
+        .padding(.bottom, Self.bottom)
+        .overlay(alignment: .topTrailing) { tools }
+    }
+
+    /// No lugar onde o macOS põe as ações da janela, na linha dos botões de fechar e minimizar.
+    private var tools: some View {
+        HStack(spacing: 0) {
+            icon(.viz, "circle.lefthalf.filled", "Mudar visualização: \(model.prefs.viz.next.title)") { model.nextViz() }
+            icon(.compact, "arrow.down.right.and.arrow.up.left", "Modo compacto") { model.toggleCompact() }
+            SettingsTap(model: model, tone: tone(0.08))
+        }
+        .padding(.top, 6).padding(.trailing, 8)
+        .opacity(model.hovering ? 1 : 0)
+        .animation(.smooth(duration: 0.25), value: model.hovering)
+    }
+
+    private var phases: some View {
+        HStack(spacing: 2) {
+            if let f = model.finished {
+                Text(f == .focus ? "Foco concluído" : "Pausa encerrada").transition(.opacity)
+            } else {
+                ForEach(Phase.allCases, id: \.self) { p in
+                    let current = p == model.engine.phase
+                    if current || controlsVisible {
+                        Tap(model: model, id: .phase(p), label: p.title) { model.select(p) } content: {
+                            Text(p.title)
+                                .opacity(current ? 1 : model.hovered == .phase(p) ? 0.9 : 0.58)
+                                .padding(.horizontal, 12)
+                                .frame(height: Self.tabsHeight)
+                                .background {
+                                    if current {
+                                        Capsule().fill(tone(controlsVisible ? 0.08 : 0))
+                                            .matchedGeometryEffect(id: "tab", in: tabs)
+                                    }
+                                }
+                        }
+                        .transition(.opacity)
+                    }
+                }
+            }
+        }
+        .font(.system(size: 13, weight: .medium))
+        .lineLimit(1)
+        .fixedSize()
+        .animation(.smooth(duration: 0.35), value: model.finished)
+        .animation(.smooth(duration: 0.35), value: model.engine.phase)
     }
 
     @ViewBuilder
@@ -72,157 +119,196 @@ private struct Face: View {
         Group {
             switch model.prefs.viz {
             case .ring, .ticks:
-                let side = min(box.width, box.height - 40)
+                let side = min(box.width, box.height)
+                let dial = model.prefs.viz == .ticks
                 ZStack {
                     viz(travel: side * 3).frame(width: side, height: side)
-                    digits(side * 0.72 / row * scale)
+                    if dial { Numerals(lap: model.lap, side: side).foregroundStyle(tone(0.6)) }
+                    digits(side * (dial ? 0.66 : 0.76) / row * scale)
+                    cycle.offset(y: side * 0.2)
+                }
+                .overlay {
+                    if model.canWind { DialGrip(model: model).frame(width: side + 16, height: side + 16) }
                 }
 
             case .dots, .eclipse, .tomato:
-                let s = box.width / row * scale * 0.8
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(spacing: 24) {
                     viz(travel: box.width)
-                    digits(s)
+                    digits(box.width * 0.62 / row * scale)
+                    cycle
                 }
-                .padding(.vertical, 26)
 
             case .line:
-                VStack(alignment: .leading, spacing: 24) {
-                    digits(box.width / row * min(1, scale * 1.2))
-                    viz(travel: box.width).frame(height: 24)
+                VStack(spacing: 28) {
+                    digits(box.width / row * min(1, scale * 1.15))
+                    viz(travel: box.width).frame(height: 16)
+                    cycle
                 }
-                .padding(.bottom, 26)
-                .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
         .id(model.prefs.viz)
-        .transition(.opacity.combined(with: .scale(scale: 0.95)))
+        .transition(.opacity)
     }
 
     private func viz(travel: CGFloat) -> some View {
-        ZStack {
-            VizShape(style: model.prefs.viz, level: 1, units: Int((model.engine.total / 60).rounded(.up)), leading: true)
-                .fill(Color(hex: ink).opacity(0.12))
-            LiveViz(model: model, style: model.prefs.viz, travel: travel)
-                .foregroundStyle(Color(hex: fill))
+        let style = model.prefs.viz
+        return ZStack {
+            if style != .tomato {
+                VizShape(style: style, part: .track, units: model.winding && style == .ring ? 60 : model.units)
+                    .fill(tone(0.34))
+            }
+            LiveViz(model: model, style: style, travel: travel).foregroundStyle(Color(hex: fill))
         }
         .accessibilityHidden(true)
     }
 
     private func digits(_ s: CGFloat) -> some View {
         ClockDigits(model: model, face: type, size: max(12, s), color: ink)
-            .opacity(isPaused ? 0.45 : 1)
-            .animation(.smooth(duration: 0.4), value: isPaused)
+            .opacity(model.isPaused ? 0.5 : 1)
+            .animation(.smooth(duration: 0.3), value: model.isPaused)
     }
 
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
-            if let f = model.finished {
-                Text(f == .focus ? "Foco concluído. Respire." : "Pausa encerrada. Vamos?")
-                    .font(type.font(13))
-                    .transition(.blurReplace)
-            } else {
-                HStack(spacing: 14) {
-                    ForEach(Phase.allCases, id: \.self) { p in
-                        let current = p == model.engine.phase
-                        if current || controlsVisible {
-                            Tap(model: model, id: .phase(p), label: p.title) { model.select(p) } content: {
-                                Text(p.title)
-                                    .font(type.font(13))
-                                    .opacity(current ? 1 : model.hovered == .phase(p) ? 0.85 : 0.5)
-                            }
-                            .transition(.blurReplace)
-                        }
-                    }
-                }
-                .transition(.blurReplace)
-            }
-            Spacer(minLength: 0)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .frame(height: 20)
-        .animation(.smooth(duration: 0.5), value: model.finished)
-    }
-
-    private var footer: some View {
-        HStack(spacing: 12) {
-            playButton(46)
-            if controlsVisible {
-                HStack(spacing: 5) {
-                    icon(.reset, "arrow.counterclockwise", "Reiniciar") { model.reset() }
-                    icon(.skip, "forward.end", "Pular") { model.skip() }
-                    icon(.viz, "circle.lefthalf.filled", "Mudar visualização: \(model.prefs.viz.next.title)") { model.nextViz() }
-                    icon(.compact, "arrow.down.right.and.arrow.up.left", "Modo compacto") { model.toggleCompact() }
-                    SettingsTap(model: model)
-                }
-                .transition(.opacity)
-            }
-            Spacer(minLength: 0)
-            pips
-        }
-        .frame(height: 46)
-    }
-
-    private var pips: some View {
+    /// Um tomate por foco do ciclo.
+    private var cycle: some View {
         let e = model.engine
-        let d: CGFloat = e.config.cycle > 5 ? 4 : 6
-        return HStack(spacing: d - 1) {
+        return HStack(spacing: 5) {
             ForEach(0..<e.config.cycle, id: \.self) { i in
-                let active = i == e.completed && e.phase == .focus
-                Capsule()
-                    .fill(Color(hex: ink).opacity(i < e.completed || active ? 1 : 0.28))
-                    .frame(width: active ? 16 : d, height: d)
+                TomatoMark(remaining: 1).fill(tone(i < e.completed ? 1 : 0.24)).frame(width: 14, height: 14)
             }
         }
-        .animation(.smooth(duration: 0.6), value: e.completed)
+        .animation(.smooth(duration: 0.5), value: e.completed)
         .accessibilityElement()
         .accessibilityLabel("\(e.completed) de \(e.config.cycle) focos no ciclo")
+    }
+
+    /// Contando, mostra a que horas termina; ao passar o mouse, dá lugar aos controles.
+    private var bar: some View {
+        ZStack {
+            if controlsVisible {
+                HStack(spacing: 10) {
+                    icon(.reset, "arrow.counterclockwise", "Reiniciar", Self.bar) { model.reset() }
+                    playButton
+                    icon(.skip, "forward.end", "Pular", Self.bar) { model.skip() }
+                }
+                .transition(.opacity.combined(with: .offset(y: 6)))
+            } else {
+                Text("até \(Date(timeIntervalSinceNow: model.engine.remaining(at: now())), format: .dateTime.hour().minute())")
+                    .font(.system(size: 13)).monospacedDigit()
+                    .opacity(0.62)
+                    .transition(.opacity)
+            }
+        }
+        .frame(height: Self.bar)
+    }
+
+    private var playButton: some View {
+        let running = model.engine.isRunning
+        let title = running ? "Pausar" : model.isPaused ? "Retomar" : "Iniciar"
+        return Tap(model: model, id: .toggle, label: title) { model.toggle() } content: {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .contentTransition(.opacity)
+                .foregroundStyle(Color(hex: paper))
+                .frame(width: 112, height: Self.bar)
+                .background(Color(hex: ink).opacity(model.hovered == .toggle ? 0.86 : 1), in: .capsule)
+                .animation(.smooth(duration: 0.2), value: title)
+        }
     }
 
     // MARK: Compacto
 
     private var compact: some View {
         let m = type.metrics
-        let s = min((size.width - 36) / (m.digit * 4 + m.colon), (size.height - 40) / m.cap) * min(1, model.prefs.digitScale * 1.15)
+        let side = min(size.height - 32, size.width * 0.28)
+        let room = size.width - side - 56
+        let s = min(room / (m.digit * 4 + m.colon), (size.height - 32) / m.cap)
         return ZStack {
-            LiveViz(model: model, style: .line, travel: size.width)
-                .foregroundStyle(Color(hex: fill))
-                .frame(height: 6)
-                .frame(maxHeight: .infinity, alignment: .bottom)
-            digits(s).opacity(model.hovering ? 0.12 : 1)
+            HStack(spacing: 14) {
+                ZStack {
+                    VizShape(style: .ring, part: .track).fill(tone(0.34))
+                    LiveViz(model: model, style: .ring, travel: side * 3).foregroundStyle(Color(hex: fill))
+                }
+                .frame(width: side, height: side)
+                .accessibilityHidden(true)
+                digits(s)
+            }
+            .opacity(model.hovering ? 0 : 1)
 
             if model.hovering {
-                HStack(spacing: 14) {
+                HStack(spacing: 4) {
                     icon(.reset, "arrow.counterclockwise", "Reiniciar") { model.reset() }
-                    playButton(40)
+                    icon(.toggle, model.engine.isRunning ? "pause.fill" : "play.fill",
+                         model.engine.isRunning ? "Pausar" : "Iniciar", 40) { model.toggle() }
                     icon(.skip, "forward.end", "Pular") { model.skip() }
                     icon(.compact, "arrow.up.left.and.arrow.down.right", "Expandir") { model.toggleCompact() }
                 }
-                .transition(.blurReplace)
+                .transition(.opacity)
             }
         }
+        .animation(.smooth(duration: 0.2), value: model.hovering)
     }
 
-    // MARK: Peças
-
-    private func playButton(_ d: CGFloat) -> some View {
-        let running = model.engine.isRunning
-        return Tap(model: model, id: .toggle, label: running ? "Pausar" : "Iniciar") { model.toggle() } content: {
-            Circle().fill(Color(hex: ink)).frame(width: d, height: d)
-                .overlay {
-                    Image(systemName: running ? "pause.fill" : "play.fill")
-                        .font(.system(size: d * 0.36, weight: .bold))
-                        .foregroundStyle(Color(hex: paper))
-                        .contentTransition(.symbolEffect(.replace))
-                        .offset(x: running ? 0 : 1)
-                        .animation(.smooth(duration: 0.3), value: running)
-                }
+    private func icon(_ id: Control, _ symbol: String, _ label: String, _ d: CGFloat = 28, _ action: @escaping () -> Void) -> some View {
+        Tap(model: model, id: id, label: label, action: action) {
+            Glyph(symbol: symbol, lit: model.hovered == id, tone: tone(0.08), d: d)
         }
     }
+}
 
-    private func icon(_ id: Control, _ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Tap(model: model, id: id, label: label, action: action) { Glyph(symbol: symbol, lit: model.hovered == id) }
+/// Os minutos gravados no mostrador do Relógio.
+private struct Numerals: View {
+    let lap: Int
+    let side: CGFloat
+    var body: some View {
+        ZStack {
+            ForEach(0..<12, id: \.self) { i in
+                let a = Double(i) / 12 * 2 * .pi - .pi / 2, r = side / 2 - side * 0.062 - 13
+                Text("\(i * lap / 12)").offset(x: r * cos(a), y: r * sin(a))
+            }
+        }
+        .font(.system(size: 11, weight: .medium)).monospacedDigit()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Dá corda no mostrador: 6° por minuto, com um toque no trackpad a cada um.
+/// Em AppKit porque a janela inteira é arrastável e só a borda do círculo não deve ser.
+private struct DialGrip: NSViewRepresentable {
+    let model: AppModel
+    func makeNSView(context: Context) -> Grip { Grip(model) }
+    func updateNSView(_: Grip, context: Context) {}
+    static func dismantleNSView(_ v: Grip, coordinator: ()) { v.release() }
+
+    final class Grip: NSView {
+        private let model: AppModel
+        private var last = 0.0, turned = 0.0
+        init(_ model: AppModel) { self.model = model; super.init(frame: .zero); setAccessibilityElement(false) }
+        required init?(coder: NSCoder) { fatalError() }
+
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            let p = convert(point, from: superview), r = hypot(p.x - bounds.midX, p.y - bounds.midY)
+            return r > bounds.width * 0.38 && r < bounds.width * 0.5 ? self : nil
+        }
+
+        private func angle(_ e: NSEvent) -> Double {
+            let p = convert(e.locationInWindow, from: nil)
+            return atan2(p.x - bounds.midX, (p.y - bounds.midY) * (isFlipped ? -1 : 1))
+        }
+        override func mouseDown(with e: NSEvent) { last = angle(e); turned = 0; NSCursor.closedHand.push() }
+        override func mouseDragged(with e: NSEvent) {
+            model.wind(true)
+            let a = angle(e)
+            turned += remainder(a - last, 2 * .pi) / (.pi / 30)
+            last = a
+            let steps = Int(turned.rounded())
+            guard steps != 0 else { return }
+            turned -= Double(steps)
+            model.adjust(steps)
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+        override func mouseUp(with _: NSEvent) { NSCursor.pop(); release() }
+        func release() { model.wind(false) }
     }
 }
 
@@ -239,27 +325,33 @@ private struct ClockDigits: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Tempo restante")
             .accessibilityValue(clock)
+            .accessibilityAdjustableAction { model.adjust($0 == .increment ? 1 : -1) }
     }
 }
 
 private struct Glyph: View {
     let symbol: String
     let lit: Bool
+    let tone: Color
+    var d: CGFloat = 28
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.system(size: d > 30 ? 14 : 12, weight: .medium))
+            .contentTransition(.symbolEffect(.replace))
             .opacity(lit ? 1 : 0.7)
-            .frame(width: 24, height: 30)
-            .contentShape(Rectangle())
+            .frame(width: d, height: d)
+            .background(tone.opacity(lit ? 1 : 0), in: .circle)
+            .contentShape(Circle())
     }
 }
 
 private struct SettingsTap: View {
     let model: AppModel
+    let tone: Color
     @Environment(\.openSettings) private var openSettings
     var body: some View {
         Tap(model: model, id: .settings, label: "Ajustes") { openSettings() } content: {
-            Glyph(symbol: "slider.horizontal.3", lit: model.hovered == .settings)
+            Glyph(symbol: "gearshape", lit: model.hovered == .settings, tone: tone)
         }
     }
 }
@@ -276,9 +368,9 @@ private struct Tap<Content: View>: View {
         let pressed = model.pressed == id
         Button { model.pressed = nil; action() } label: {
             content
-                .scaleEffect(pressed ? 0.88 : model.hovered == id ? 1.06 : 1)
-                .animation(.spring(duration: 0.3, bounce: 0.4), value: pressed)
-                .animation(.smooth(duration: 0.2), value: model.hovered)
+                .scaleEffect(pressed ? 0.95 : 1)
+                .animation(.snappy(duration: 0.18), value: pressed)
+                .animation(.smooth(duration: 0.15), value: model.hovered)
         }
         .buttonStyle(PressReader { model.pressed = $0 ? id : nil })
         .onHover { inside in

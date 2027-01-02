@@ -29,8 +29,8 @@ public struct Theme: Identifiable, Sendable {
     public let id, name: String
     public let palette: Palette
 
-    public static let monoLight = Palette(0xFFFFFF, 0x000000, 0x000000, 0x000000, 0x000000)
-    public static let monoDark = Palette(0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF)
+    public static let monoLight = Palette(0xFAFAFA, 0x141414, 0x141414, 0x141414, 0x141414)
+    public static let monoDark = Palette(0x0E0E0E, 0xF4F4F4, 0xF4F4F4, 0xF4F4F4, 0xF4F4F4)
 
     public static let autoID = "auto"
     public static let customID = "custom"
