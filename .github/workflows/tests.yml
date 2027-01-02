@@ -11,6 +11,20 @@ permissions:
   contents: read
 
 jobs:
+  release-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - name: Conferir se as ferramentas de release rodam nesta versão do Node
+        run: |
+          npm ci --ignore-scripts
+          npx semantic-release --help > /dev/null
+
   test:
     runs-on: macos-26
     timeout-minutes: 30
@@ -26,6 +40,12 @@ jobs:
         run: |
           mkdir -p test-results
           scripts/test.sh 2>&1 | tee test-results/unit.log
+      - name: Anotar erros
+        if: failure()
+        run: |
+          # Deixa a causa visível na página do PR, sem precisar abrir o log.
+          sed $'s/\x1b\\[[0-9;]*m//g' test-results/unit.log | grep -E 'error:|✘|recorded an issue' | sort -u | head -10 |
+            while IFS= read -r line; do echo "::error::${line//'%'/%25}"; done || true
       - name: Guardar logs de testes
         if: always()
         uses: actions/upload-artifact@v7
