@@ -264,23 +264,23 @@ enum Snapshots {
         write(framed([s.capture()], settings), "\(dir)/doc-ajustes.png")
         s.close()
 
-        // Uma sessão inteira em poucos segundos.
-        let models = [VizStyle.ring, .tomato, .dots].map { v in
-            var p = Prefs(); p.viz = v; p.theme = v == .tomato ? "dark" : "light"; return AppModel(prefs: p)
+        // Uma sessão inteira em poucos segundos. O GIF só tem transparência total, daí a borda sem suavização.
+        let models = [(VizStyle.ring, "light"), (.tomato, "dark"), (.dots, "rayo")].map { v, theme in
+            var p = Prefs(); p.viz = v; p.theme = theme; return AppModel(prefs: p)
         }
         let stages = models.map { m in m.debugStart(elapsed: 0); return Stage(AnyView(TimerView(model: m)), big) }
         try? await Task.sleep(for: .milliseconds(400))
         let url = URL(fileURLWithPath: dir + "/doc-sessao.gif") as CFURL
         let times = Array(stride(from: 0.0, to: 1500, by: 1500.0 / 72))
-        guard let gif = CGImageDestinationCreateWithURL(url, "com.compuserve.gif" as CFString, times.count, nil) else { return }
-        CGImageDestinationSetProperties(gif, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        guard let movie = CGImageDestinationCreateWithURL(url, "com.compuserve.gif" as CFString, times.count, nil) else { return }
+        CGImageDestinationSetProperties(movie, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
         for t in times {
             models.forEach { $0.debugStart(elapsed: t) }
             try? await Task.sleep(for: .milliseconds(60))
-            let frame = framed(stages.map { $0.capture() }, big, background: .white, scale: 1.5)
-            CGImageDestinationAddImage(gif, frame.cgImage!, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.08]] as CFDictionary)
+            let frame = framed(stages.map { $0.capture() }, big, scale: 1.5, hardEdge: true)
+            CGImageDestinationAddImage(movie, frame.cgImage!, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.08]] as CFDictionary)
         }
-        CGImageDestinationFinalize(gif)
+        CGImageDestinationFinalize(movie)
         stages.forEach { $0.close() }
     }
 
@@ -305,7 +305,7 @@ enum Snapshots {
     }
 
     /// Cantos arredondados e um fio de contorno, como uma janela.
-    private static func framed(_ reps: [NSBitmapImageRep], _ size: CGSize, background: NSColor = .clear, scale: CGFloat = 2) -> NSBitmapImageRep {
+    private static func framed(_ reps: [NSBitmapImageRep], _ size: CGSize, scale: CGFloat = 2, hardEdge: Bool = false) -> NSBitmapImageRep {
         let gap: CGFloat = 18, pad: CGFloat = 2
         let w = size.width * CGFloat(reps.count) + gap * CGFloat(reps.count - 1) + pad * 2, h = size.height + pad * 2
         let out = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(w * scale), pixelsHigh: Int(h * scale), bitsPerSample: 8, samplesPerPixel: 4,
@@ -313,18 +313,22 @@ enum Snapshots {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: out)
         NSGraphicsContext.current?.cgContext.scaleBy(x: scale, y: scale)
-        background.setFill()
-        CGRect(x: 0, y: 0, width: w, height: h).fill()
         for (i, rep) in reps.enumerated() {
             let r = CGRect(x: pad + CGFloat(i) * (size.width + gap), y: pad, width: size.width, height: size.height)
             let shape = NSBezierPath(roundedRect: r, xRadius: 16, yRadius: 16)
             NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current?.shouldAntialias = !hardEdge
             shape.addClip()
             rep.draw(in: r)
+            NSColor(white: 0.5, alpha: 0.35).setStroke()
+            // Por dentro do recorte, sobre o cartão: nada se mistura com o fundo da página.
+            if hardEdge { shape.lineWidth = 2.5; shape.stroke() }
             NSGraphicsContext.restoreGraphicsState()
             NSColor(white: 0.5, alpha: 0.35).setStroke()
-            shape.lineWidth = 1
-            shape.stroke()
+            if !hardEdge {
+                shape.lineWidth = 1
+                shape.stroke()
+            }
         }
         NSGraphicsContext.restoreGraphicsState()
         return out

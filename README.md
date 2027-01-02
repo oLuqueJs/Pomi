@@ -24,7 +24,7 @@
 <p align="center">
   <img src="docs/images/sessao.gif" alt="Uma sessão de 25 minutos acelerada nas visualizações Anel, Tomate e Minutos" width="100%" />
   <br />
-  <sub>25 minutos em seis segundos: Anel, Tomate e Minutos.</sub>
+  <sub>25 minutos em seis segundos: Anel, Tomate e Minutos, este na paleta Rayo Paradise.</sub>
 </p>
 
 ## Por que Pomi
