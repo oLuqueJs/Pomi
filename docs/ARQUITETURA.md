@@ -37,8 +37,8 @@ Um único `Task` dorme até a próxima virada do dígito. Numa sessão de 25 min
 
 ### Animação como função do tempo
 
-`Motion` calcula posição e ondulação a partir do instante da última ação. A taxa cheia da tela só é usada
-enquanto há movimento, por 2,6 s.
+`Motion` calcula posição, espessura e o toque do alarme a partir do instante da última ação. A taxa cheia da tela só é usada
+enquanto há movimento, por no máximo 1,9 s.
 
 ### Dígitos em Core Animation
 
@@ -49,6 +49,12 @@ enquanto há movimento, por 2,6 s.
 
 Com `@Observable`, quem lê `clock` é refeito a cada segundo. Por isso o relógio vive em views mínimas. Lido direto na
 cena, ele fazia o SwiftUI remontar todos os menus.
+
+### Atualização sem interromper
+
+`Updater` consulta `releases/latest`, baixa o ZIP e confere origem, SHA-256, assinatura, identificador e versão. O pacote
+fica preparado no mesmo volume e substitui o app em `applicationWillTerminate`, de forma atômica. A versão completa vem da
+chave `PomiVersion`, gravada por `package-app.sh`; sem ela (build local), o app não se atualiza.
 
 ### Compila sem o Xcode
 

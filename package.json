@@ -4,8 +4,11 @@
   "scripts": {
     "release": "semantic-release"
   },
+  "engines": {
+    "node": "^26.13.0"
+  },
   "devDependencies": {
-    "@semantic-release/exec": "6.0.3",
-    "semantic-release": "24.2.9"
+    "@semantic-release/exec": "8.0.1",
+    "semantic-release": "26.0.3"
   }
 }

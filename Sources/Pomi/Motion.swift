@@ -9,41 +9,41 @@ final class Motion {
     private(set) var moving = false
     @ObservationIgnored private var start: TimeInterval = -100
     @ObservationIgnored private var offset = 0.0
-    @ObservationIgnored private var energy = 0.0
+    @ObservationIgnored private var ringing: TimeInterval = -100
+    @ObservationIgnored private var bodyFrom = 1.0
+    @ObservationIgnored private var bodyTo = 1.0
     @ObservationIgnored private var settle: Task<Void, Never>?
     @ObservationIgnored let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
-    static let duration = 2.6
+    private static let settleTime = 1.6, ringTime = 1.9
 
-    func kick(offset: Double, energy: Double, at t: TimeInterval) {
-        let leftover = self.energy * decay(t)
-        self.offset = offset
-        self.energy = max(energy, leftover)
+    /// Parte de onde o desenho está. `ring` faz o mostrador tocar.
+    func kick(offset: Double, body: Double? = nil, ring: Bool = false, at t: TimeInterval) {
+        bodyFrom = self.body(at: t)
+        if let body { bodyTo = body }
+        self.offset = reduceMotion ? 0 : offset
         start = t
+        if ring { ringing = t }
         moving = true
         settle?.cancel()
+        let wait = max(Self.settleTime, ringing + Self.ringTime - t)
         settle = Task {
-            try? await Task.sleep(for: .seconds(Self.duration))
+            try? await Task.sleep(for: .seconds(wait))
             if !Task.isCancelled { moving = false }
         }
     }
 
     /// Mola criticamente amortecida: chega ao alvo sem passar dele.
-    func level(target: Double, at t: TimeInterval) -> Double {
-        let x = 4.6 * max(0, t - start)
-        return target + offset * (1 + x) * exp(-x)
+    private func spring(_ t: TimeInterval, _ rate: Double) -> Double {
+        let x = rate * max(0, t - start)
+        return (1 + x) * exp(-x)
     }
 
-    private func decay(_ t: TimeInterval) -> Double {
-        let e = t - start
-        guard e < Self.duration else { return 0 }
-        // Chega a zero exatamente no fim, sem corte visível.
-        return exp(-1.5 * e) * (1 - e / Self.duration)
-    }
+    func level(target: Double, at t: TimeInterval) -> Double { target + offset * spring(t, 6.5) }
+    func body(at t: TimeInterval) -> Double { bodyTo + (bodyFrom - bodyTo) * spring(t, 12) }
 
-    func amplitude(at t: TimeInterval) -> Double {
-        guard !reduceMotion else { return 0 }
-        let rise = min(1, (t - start) / 0.18)
-        return 13 * energy * decay(t) * rise
+    func echo(at t: TimeInterval) -> Double {
+        let e = (t - ringing) / Self.ringTime
+        return reduceMotion || e >= 1 ? 0 : max(0, e)
     }
 }

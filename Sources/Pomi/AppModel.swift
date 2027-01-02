@@ -29,6 +29,7 @@ final class AppModel {
             m.debugStart(elapsed: m.engine.total - left)
             m.schedule()
             m.window?.ignoresMouseEvents = true
+            if let dir = ProcessInfo.processInfo.environment["POMI_WINDOW"] { await Snapshots.windowCheck(m, dir); NSApp.terminate(nil) }
             while true {
                 print(m.engine.phase, m.clock, "running:", m.engine.isRunning, "done:", m.engine.completed,
                       "finished:", m.finished as Any, "moving:", m.motion.moving, "hoje:", m.history.day(Date()).sessions)
@@ -50,6 +51,7 @@ final class AppModel {
     let motion = Motion()
 
     var hovering = false
+    var toolsHovered = false
     var hovered: Control?
     var pressed: Control?
     /// Teclas sem modificador só valem com a janela do timer em foco.
@@ -64,6 +66,9 @@ final class AppModel {
     }
 
     @ObservationIgnored weak var window: NSWindow?
+    @ObservationIgnored private weak var tools: NSTitlebarAccessoryViewController?
+    /// Emprestada da TimerView: a ação só existe no ambiente da cena.
+    @ObservationIgnored var openSettings: (() -> Void)?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var alertLoop: Task<Void, Never>?
     @ObservationIgnored private var activity: NSObjectProtocol?
@@ -89,6 +94,7 @@ final class AppModel {
         Notifier.shared.setUp()
         applyAppearance()
         HotKey.set(prefs.hotKey)
+        if persists { Updater.shared.startAutomaticChecks { [unowned self] in prefs.autoUpdate } }
     }
 
     private func save(_ value: some Encodable, _ key: String) {
@@ -97,7 +103,8 @@ final class AppModel {
     }
 
     private func apply(from old: Prefs) {
-        if prefs.config != old.config { change(energy: 0.25) { $0.update(prefs.config) } }
+        if prefs.viz != old.viz { motion.kick(offset: 0, at: now()) }
+        if prefs.config != old.config { change { $0.update(prefs.config) } }
         if prefs.theme != old.theme || prefs.custom != old.custom { applyAppearance() }
         if prefs.hotKey != old.hotKey { HotKey.set(prefs.hotKey) }
         if prefs.onTop != old.onTop { applyLevel() }
@@ -120,14 +127,37 @@ final class AppModel {
             ? nil : NSAppearance(named: palette(.light).isDark ? .darkAqua : .aqua)
     }
 
+    // MARK: Mostrador
+
+    var isPaused: Bool { if case .paused = engine.status { true } else { false } }
+    var units: Int { Int((engine.total / 60).rounded(.up)) }
+
+    /// Uma volta vale 60 minutos, ou 120 se a fase não couber em uma.
+    var lap: Int { engine.total > 3600 ? 120 : 60 }
+
+    /// Quanto do mostrador está cheio. O Relógio, e o Anel enquanto se dá corda, usam a escala da volta.
+    func dial(_ style: VizStyle, at t: TimeInterval) -> Double {
+        style == .ticks || (style == .ring && winding)
+            ? engine.remaining(at: t) / Double(lap * 60) : engine.fraction(at: t)
+    }
+
+    /// Girando o mostrador para escolher os minutos, como num timer de cozinha.
+    private(set) var winding = false
+    var canWind: Bool { engine.isIdle && finished == nil }
+
+    func wind(_ on: Bool) {
+        guard on != winding else { return }
+        change { _ in winding = on }
+    }
+
     // MARK: Timer
 
     /// Toda mudança passa por aqui: o desenho parte de onde está, sem saltos.
-    private func change(energy: Double, _ body: (inout Engine) -> Void) {
+    private func change(ring: Bool = false, _ body: (inout Engine) -> Void) {
         let t = now()
-        let before = motion.level(target: engine.fraction(at: t), at: t)
+        let before = motion.level(target: dial(prefs.viz, at: t), at: t)
         body(&engine)
-        motion.kick(offset: before - engine.fraction(at: t), energy: energy, at: t)
+        motion.kick(offset: before - dial(prefs.viz, at: t), body: isPaused ? 0.3 : 1, ring: ring, at: t)
         seconds = Int(engine.remaining(at: t).rounded(.up))
         schedule()
     }
@@ -135,23 +165,22 @@ final class AppModel {
     func toggle() {
         acknowledge()
         if engine.isRunning {
-            change(energy: 0.5) { $0.pause(at: now()) }
+            change { $0.pause(at: now()) }
         } else {
             if prefs.notify { Notifier.shared.requestPermission() }
-            change(energy: 1) { $0.start(at: now()) }
+            change { $0.start(at: now()) }
         }
     }
     func start() { if !engine.isRunning { toggle() } }
-    func reset() { acknowledge(); change(energy: 0.8) { $0.reset() } }
-    func skip() { acknowledge(); change(energy: 1) { $0.skip() } }
-    func select(_ p: Phase) { acknowledge(); change(energy: 0.8) { $0.select(p) } }
+    func reset() { acknowledge(); change { $0.reset() } }
+    func skip() { acknowledge(); change { $0.skip() } }
+    func select(_ p: Phase) { acknowledge(); change { $0.select(p) } }
     func extend(minutes: Int) {
         guard !engine.isIdle else { return }
-        change(energy: 0.6) { $0.extend(by: Double(minutes) * 60, at: now()) } }
+        change { $0.extend(by: Double(minutes) * 60, at: now()) } }
 
     func nextViz() {
         withAnimation(.smooth(duration: 0.5)) { prefs.viz = prefs.viz.next }
-        motion.kick(offset: 0, energy: 0.8, at: now())
     }
 
     func adjust(_ delta: Int) {
@@ -204,7 +233,7 @@ final class AppModel {
 
     private func finish() {
         var done: (phase: Phase, duration: TimeInterval)?
-        change(energy: 2) { done = $0.finishIfDue(at: now()) }
+        change(ring: true) { done = $0.finishIfDue(at: now()) }
         guard let done else { return }
         if done.phase == .focus {
             history.record(done.duration, on: Date())
@@ -227,14 +256,14 @@ final class AppModel {
                 // Deixa o desenho encher antes de começar a esvaziar de novo.
                 try? await Task.sleep(for: .seconds(1.6))
                 guard !Task.isCancelled, let self else { return }
-                change(energy: 0.6) { $0.start(at: now()) }
+                change { $0.start(at: now()) }
                 try? await Task.sleep(for: .seconds(4))
                 if !Task.isCancelled { finished = nil }
             } else {
                 for _ in 0..<8 {
                     try? await Task.sleep(for: .seconds(2.4))
                     guard !Task.isCancelled, let self else { return }
-                    motion.kick(offset: 0, energy: 1.6, at: now())
+                    motion.kick(offset: 0, ring: true, at: now())
                 }
             }
         }
@@ -250,12 +279,29 @@ final class AppModel {
                     MainActor.assumeIsolated { self?.windowIsKey = name == NSWindow.didBecomeKeyNotification }
                 }
             }
+            func observe(_ name: Notification.Name, _ body: @escaping @MainActor (AppModel) -> Void) {
+                keyObservers.append(NotificationCenter.default.addObserver(forName: name, object: w, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { if let self { body(self) } }
+                })
+            }
+            observe(NSWindow.didResizeNotification) { $0.updateWindowButtons() }
+            // A janela some sob o cursor e o sistema não avisa que ele saiu.
+            observe(NSWindow.didMiniaturizeNotification) { $0.hovering = false; $0.toolsHovered = false; $0.hovered = nil; $0.pressed = nil }
+        }
+        if tools == nil {
+            let accessory = NSTitlebarAccessoryViewController()
+            let view = NSHostingView(rootView: WindowTools(model: self))
+            view.frame.size = view.fittingSize
+            accessory.view = view
+            accessory.layoutAttribute = .trailing
+            w.addTitlebarAccessoryViewController(accessory)
+            tools = accessory
         }
         window = w
         windowIsKey = w.isKeyWindow
         w.isMovableByWindowBackground = true
         applyLevel()
-        showWindowButtons(false)
+        updateWindowButtons()
     }
 
     private func applyLevel() {
@@ -263,18 +309,21 @@ final class AppModel {
         window?.collectionBehavior = prefs.onTop ? [.canJoinAllSpaces, .fullScreenAuxiliary] : [.fullScreenPrimary]
     }
 
-    func showWindowButtons(_ show: Bool) {
+    /// Os botões nativos ficam sempre à mostra: com transparência 0 o macOS os desativa,
+    /// e minimizar, ampliar e tela cheia deixam de funcionar. Só saem da janela compacta, onde não cabem.
+    private func updateWindowButtons() {
         guard let window else { return }
-        NSAnimationContext.runAnimationGroup { c in
-            c.duration = 0.25
-            for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-                window.standardWindowButton(b)?.animator().alphaValue = show ? 1 : 0
-            }
+        let compact = TimerView.isCompact(window.frame.size)
+        if let tools, tools.isHidden != compact { tools.isHidden = compact }
+        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let button = window.standardWindowButton(b), button.isHidden != compact else { continue }
+            button.isHidden = compact
         }
     }
 
     func toggleCompact() {
         guard let window else { return }
+        if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil); return }
         let compact = TimerView.isCompact(window.frame.size)
         let size = compact ? expandedSize ?? TimerView.defaultSize : TimerView.compactSize
         if !compact { expandedSize = window.frame.size }
@@ -292,8 +341,11 @@ final class AppModel {
 
     #if DEBUG
     func debugStart(elapsed: TimeInterval) {
+        // Parado antes, senão uma segunda chamada não teria efeito.
+        engine.reset()
         engine.start(at: now() - elapsed)
         seconds = Int(engine.remaining(at: now()).rounded(.up))
     }
+    func debugPause() { toggle() }
     #endif
 }

@@ -29,8 +29,8 @@ public struct Theme: Identifiable, Sendable {
     public let id, name: String
     public let palette: Palette
 
-    public static let monoLight = Palette(0xFFFFFF, 0x000000, 0x000000, 0x000000, 0x000000)
-    public static let monoDark = Palette(0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF)
+    public static let monoLight = Palette(0xFAFAFA, 0x141414, 0x141414, 0x141414, 0x141414)
+    public static let monoDark = Palette(0x0E0E0E, 0xF4F4F4, 0xF4F4F4, 0xF4F4F4, 0xF4F4F4)
 
     public static let autoID = "auto"
     public static let customID = "custom"
@@ -40,6 +40,9 @@ public struct Theme: Identifiable, Sendable {
         .init(id: "dark", name: "Tinta", palette: monoDark),
         .init(id: "bone", name: "Osso", palette: Palette(0xF2EDE4, 0x1F1B17, 0xC8401A, 0x3F6B4F, 0x2F5673)),
         .init(id: "cobalt", name: "Cobalto", palette: Palette(0xF4F4F0, 0x101426, 0x1F3BFF, 0x101426, 0xC2321F)),
+        // As cores da Rayo, do RetroX: noite em índigo com rosa, dia em azul-céu com framboesa.
+        .init(id: "rayo", name: "Rayo Paradise", palette: Palette(0x191A2E, 0xF6ECF0, 0xFEB5B8, 0x7BADFD, 0xB9B6DA)),
+        .init(id: "rayo-light", name: "Rayo Light", palette: Palette(0xEDF3FF, 0x1E1E3A, 0xD63A62, 0x2F6FD0, 0x4E5175)),
         .init(id: "gruvbox", name: "Gruvbox", palette: Palette(0x282828, 0xEBDBB2, 0xFE8019, 0xB8BB26, 0x83A598)),
         .init(id: "gruvbox-light", name: "Gruvbox Light", palette: Palette(0xFBF1C7, 0x3C3836, 0xAF3A03, 0x79740E, 0x076678)),
         .init(id: "mocha", name: "Catppuccin Mocha", palette: Palette(0x1E1E2E, 0xCDD6F4, 0xCBA6F7, 0xA6E3A1, 0x89B4FA)),

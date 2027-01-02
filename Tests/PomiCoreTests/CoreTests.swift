@@ -97,3 +97,33 @@ private let cfg = Engine.Config(focus: 100, short: 20, long: 50, cycle: 2)
     #expect(Palette.contrast(p.ink, p.background) >= 4.5)
     for f in Phase.allCases { #expect(Palette.contrast(p.fill(f), p.background) >= 3, "\(f)") }
 }
+
+@Test func versionPrecedence() throws {
+    let order = ["1.0.0", "1.1.0-beta.1", "1.1.0-beta.2", "1.1.0-beta.10", "1.1.0-local", "1.1.0", "1.1.1", "1.10.0", "2.0.0"]
+    let versions = try order.map { try #require(Version($0)) }
+    #expect(versions.shuffled().sorted() == versions)
+    #expect(versions.map(\.description) == order)
+    #expect(Version("v1.1.0") == Version("1.1.0"))
+    for bad in ["", "1.0", "a.b.c", "1.-2.0", "1.0.0.0"] { #expect(Version(bad) == nil) }
+}
+
+@Test func releasePackageComesOnlyFromTheRepository() throws {
+    func release(_ base: String) throws -> Release {
+        let json = """
+        {"tag_name":"v1.2.0","assets":[
+          {"name":"Pomi-1.2.0-macos-arm64.zip","browser_download_url":"\(base)/Pomi-1.2.0-macos-arm64.zip"},
+          {"name":"SHA256SUMS.txt","browser_download_url":"\(base)/SHA256SUMS.txt"}]}
+        """
+        return try JSONDecoder().decode(Release.self, from: Data(json.utf8))
+    }
+    let good = try release("https://github.com/o/r/releases/download/v1.2.0")
+    #expect(good.package(repository: "o/r", arch: "arm64")?.archive.name == "Pomi-1.2.0-macos-arm64.zip")
+    #expect(good.package(repository: "o/r", arch: "x86_64") == nil)
+    let foreign = try release("https://example.com")
+    #expect(foreign.package(repository: "o/r", arch: "arm64") == nil)
+
+    let sum = String(repeating: "ab", count: 32)
+    #expect(Release.checksum(of: "a.zip", in: "\(sum)  a.zip\n") == sum)
+    #expect(Release.checksum(of: "b.zip", in: "\(sum)  a.zip\n") == nil)
+    #expect(Release.checksum(of: "a.zip", in: "1234  a.zip\n") == nil)
+}

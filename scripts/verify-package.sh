@@ -20,6 +20,7 @@ require_file "$app/Contents/MacOS/Pomi"
 if [[ ! -x "$app/Contents/MacOS/Pomi" ]]; then echo "Pomi sem permissão de execução" >&2; exit 1; fi
 require_file "$app/Contents/Resources/Pomi.icns"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "${version%%[-+]*}"
+test "$(/usr/libexec/PlistBuddy -c 'Print :PomiVersion' "$app/Contents/Info.plist")" = "$version"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")" = Pomi
 lipo "$app/Contents/MacOS/Pomi" -verify_arch "$arch"
 codesign --verify --deep --strict "$app"
