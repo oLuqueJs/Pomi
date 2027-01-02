@@ -26,7 +26,6 @@ struct TimerView: View {
         .onHover { inside in
             model.hovering = inside
             if !inside { model.hovered = nil; model.pressed = nil }
-            model.showWindowButtons(inside)
         }
     }
 }
@@ -74,7 +73,7 @@ private struct Face: View {
             icon(.compact, "arrow.down.right.and.arrow.up.left", "Modo compacto") { model.toggleCompact() }
             SettingsTap(model: model, tone: tone(0.08))
         }
-        .padding(.top, 6).padding(.trailing, 8)
+        .padding(.top, 1).padding(.trailing, 8)
         .opacity(model.hovering ? 1 : 0)
         .animation(.smooth(duration: 0.25), value: model.hovering)
     }
@@ -125,7 +124,7 @@ private struct Face: View {
                     viz(travel: side * 3).frame(width: side, height: side)
                     if dial { Numerals(lap: model.lap, side: side).foregroundStyle(tone(0.6)) }
                     digits(side * (dial ? 0.66 : 0.76) / row * scale)
-                    cycle.offset(y: side * 0.2)
+                    cycle(max(14, side * 0.05)).offset(y: side * 0.2)
                 }
                 .overlay {
                     if model.canWind { DialGrip(model: model).frame(width: side + 16, height: side + 16) }
@@ -135,14 +134,14 @@ private struct Face: View {
                 VStack(spacing: 24) {
                     viz(travel: box.width)
                     digits(box.width * 0.62 / row * scale)
-                    cycle
+                    cycle()
                 }
 
             case .line:
                 VStack(spacing: 28) {
                     digits(box.width / row * min(1, scale * 1.15))
                     viz(travel: box.width).frame(height: 16)
-                    cycle
+                    cycle()
                 }
             }
         }
@@ -169,11 +168,11 @@ private struct Face: View {
     }
 
     /// Um tomate por foco do ciclo.
-    private var cycle: some View {
+    private func cycle(_ d: CGFloat = 14) -> some View {
         let e = model.engine
-        return HStack(spacing: 5) {
+        return HStack(spacing: d * 0.36) {
             ForEach(0..<e.config.cycle, id: \.self) { i in
-                TomatoMark(remaining: 1).fill(tone(i < e.completed ? 1 : 0.24)).frame(width: 14, height: 14)
+                TomatoMark(remaining: 1).fill(tone(i < e.completed ? 1 : 0.24)).frame(width: d, height: d)
             }
         }
         .animation(.smooth(duration: 0.5), value: e.completed)

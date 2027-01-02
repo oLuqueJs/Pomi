@@ -155,6 +155,33 @@ enum Snapshots {
         }
     }
 
+    /// Percorre os estados da janela real: compacta, minimizada, ampliada e em tela cheia.
+    static func windowCheck(_ m: AppModel, _ dir: String) async {
+        guard let w = m.window else { return }
+        func shot(_ name: String) async {
+            try? await Task.sleep(for: .milliseconds(1500))
+            let b = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { w.standardWindowButton($0) }
+            print(name, "janela", w.frame, "min", w.contentMinSize, "mini", w.isMiniaturized, "cheia", w.styleMask.contains(.fullScreen), "compacta", TimerView.isCompact(w.frame.size), "hover", m.hovering,
+                  "botoes", b.map { "\($0.convert($0.bounds, to: nil).origin) a=\($0.alphaValue) on=\($0.isEnabled) h=\($0.isHidden)" })
+            if let v = w.contentView?.superview, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                v.cacheDisplay(in: v.bounds, to: rep); write(rep, "\(dir)/win-\(name).png")
+            }
+        }
+        func hover(_ on: Bool) { m.hovering = on }
+        await shot("0-inicio")
+        hover(true); await shot("1-hover")
+        m.toggleCompact(); await shot("2-compacta")
+        m.toggleCompact(); await shot("3-expandida")
+        m.toggleCompact(); hover(false); await shot("4-compacta-sem-mouse")
+        m.toggleCompact(); m.toggleCompact(); m.toggleCompact(); await shot("5-cliques-rapidos")
+        m.toggleCompact(); w.miniaturize(nil); await shot("5b-compacta-minimizada"); w.deminiaturize(nil)
+        try? await Task.sleep(for: .seconds(1)); m.toggleCompact()
+        w.miniaturize(nil); await shot("6-minimizada"); w.deminiaturize(nil); await shot("7-restaurada")
+        w.performZoom(nil); await shot("8-zoom"); w.performZoom(nil); await shot("9-zoom-volta")
+        print("comportamento", w.collectionBehavior, "ativo", NSApp.isActive, "politica", NSApp.activationPolicy().rawValue); NSApp.activate(); w.makeKeyAndOrderFront(nil)
+        try? await Task.sleep(for: .seconds(1)); w.toggleFullScreen(nil); await shot("A-tela-cheia"); w.toggleFullScreen(nil); await shot("B-volta")
+    }
+
     // MARK: Imagens do README
 
     private static func docs(_ dir: String) async {

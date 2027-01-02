@@ -25,7 +25,7 @@ struct PomiApp: App {
     var body: some Scene {
         Window("Pomi", id: "main") {
             TimerView(model: model)
-                .frame(minWidth: 180, minHeight: 90)
+                .frame(minWidth: 180, minHeight: 52)
                 .background(WindowReader { model.attach($0) })
         }
         .windowStyle(.hiddenTitleBar)

@@ -29,6 +29,7 @@ final class AppModel {
             m.debugStart(elapsed: m.engine.total - left)
             m.schedule()
             m.window?.ignoresMouseEvents = true
+            if let dir = ProcessInfo.processInfo.environment["POMI_WINDOW"] { await Snapshots.windowCheck(m, dir); NSApp.terminate(nil) }
             while true {
                 print(m.engine.phase, m.clock, "running:", m.engine.isRunning, "done:", m.engine.completed,
                       "finished:", m.finished as Any, "moving:", m.motion.moving, "hoje:", m.history.day(Date()).sessions)
@@ -273,12 +274,20 @@ final class AppModel {
                     MainActor.assumeIsolated { self?.windowIsKey = name == NSWindow.didBecomeKeyNotification }
                 }
             }
+            func observe(_ name: Notification.Name, _ body: @escaping @MainActor (AppModel) -> Void) {
+                keyObservers.append(NotificationCenter.default.addObserver(forName: name, object: w, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { if let self { body(self) } }
+                })
+            }
+            observe(NSWindow.didResizeNotification) { $0.updateWindowButtons() }
+            // A janela some sob o cursor e o sistema não avisa que ele saiu.
+            observe(NSWindow.didMiniaturizeNotification) { $0.hovering = false; $0.hovered = nil; $0.pressed = nil }
         }
         window = w
         windowIsKey = w.isKeyWindow
         w.isMovableByWindowBackground = true
         applyLevel()
-        showWindowButtons(false)
+        updateWindowButtons()
     }
 
     private func applyLevel() {
@@ -286,18 +295,20 @@ final class AppModel {
         window?.collectionBehavior = prefs.onTop ? [.canJoinAllSpaces, .fullScreenAuxiliary] : [.fullScreenPrimary]
     }
 
-    func showWindowButtons(_ show: Bool) {
+    /// Os botões nativos ficam sempre à mostra: com transparência 0 o macOS os desativa,
+    /// e minimizar, ampliar e tela cheia deixam de funcionar. Só saem da janela compacta, onde não cabem.
+    private func updateWindowButtons() {
         guard let window else { return }
-        NSAnimationContext.runAnimationGroup { c in
-            c.duration = 0.25
-            for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-                window.standardWindowButton(b)?.animator().alphaValue = show ? 1 : 0
-            }
+        let compact = TimerView.isCompact(window.frame.size)
+        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let button = window.standardWindowButton(b), button.isHidden != compact else { continue }
+            button.isHidden = compact
         }
     }
 
     func toggleCompact() {
         guard let window else { return }
+        if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil); return }
         let compact = TimerView.isCompact(window.frame.size)
         let size = compact ? expandedSize ?? TimerView.defaultSize : TimerView.compactSize
         if !compact { expandedSize = window.frame.size }
