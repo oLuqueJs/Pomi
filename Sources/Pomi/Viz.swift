@@ -22,8 +22,10 @@ struct VizShape: Shape {
         let c = CGPoint(x: r.midX, y: r.midY)
         let level = min(max(level, 0), 1)
         let hair = max(1, side * 0.005)
+        // Contas curtas e com tipo declarado: o compilador do Xcode 26 desiste das que misturam Double e CGFloat.
+        let stroke = CGFloat(body), headScale: CGFloat = 0.55 + 0.45 * CGFloat(body)
         func at(_ u: Double, _ radius: CGFloat) -> CGPoint {
-            let a = (u - 0.25) * 2 * .pi
+            let a: CGFloat = CGFloat(u - 0.25) * 2 * CGFloat.pi
             return CGPoint(x: c.x + radius * cos(a), y: c.y + radius * sin(a))
         }
 
@@ -44,9 +46,9 @@ struct VizShape: Shape {
             if level > 0.0005 {
                 var arc = Path()
                 arc.addArc(center: c, radius: radius, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * level), clockwise: false)
-                p.addPath(arc.strokedPath(StrokeStyle(lineWidth: max(1.5, mark * body), lineCap: .round)))
+                p.addPath(arc.strokedPath(StrokeStyle(lineWidth: max(1.5, mark * stroke), lineCap: .round)))
             }
-            p.addPath(head(at(level, radius), bead / 2 * (0.55 + 0.45 * body)))
+            p.addPath(head(at(level, radius), bead / 2 * headScale))
             p.addPath(ripple(c, radius, side))
             return p
 
@@ -56,14 +58,15 @@ struct VizShape: Shape {
             // Em miniatura, só as doze marcas maiores.
             let small = side < 90
             for i in stride(from: 0, to: 60, by: small ? 5 : 1) {
-                let on = part == .track ? 1 : min(1, max(0, 60 * level - Double(i)))
+                let on: CGFloat = part == .track ? 1 : CGFloat(min(1, max(0, 60 * level - Double(i))))
                 guard on > 0.02 else { continue }
                 let long = i % 5 == 0
-                let base = side * (small ? 0.2 : long ? 0.062 : 0.04)
-                let len = part == .track ? base : base * on * (0.6 + 0.4 * body)
+                var len: CGFloat = side * (small ? 0.2 : long ? 0.062 : 0.04)
+                if part == .live { len *= on * (0.6 + 0.4 * stroke) }
                 let u = Double(i) / 60
                 // No alarme as marcas crescem para fora, longe dos números.
-                p.move(to: at(u, outer + side * 0.045 * bump(u) * on)); p.addLine(to: at(u, outer - len))
+                let grow: CGFloat = side * 0.045 * on * CGFloat(bump(u))
+                p.move(to: at(u, outer + grow)); p.addLine(to: at(u, outer - len))
             }
             return p.strokedPath(StrokeStyle(lineWidth: part == .track ? hair : small ? 2 : hair * 2.2))
 
@@ -75,12 +78,20 @@ struct VizShape: Shape {
             let origin = CGPoint(x: c.x - size * CGFloat(cols) / 2, y: c.y - size * CGFloat(rows) / 2)
             var p = Path()
             for i in 0..<n {
-                let on = part == .track ? 0 : min(1, max(0, level * Double(n) - Double(i)))
-                guard part == .track || on > 0.001 else { continue }
-                let wave = 1 + 0.3 * bump(Double(i % cols + i / cols) / Double(max(1, cols + rows - 2)))
-                let d = part == .track ? size * 0.14 : size * (0.14 + 0.56 * on * (0.7 + 0.3 * body)) * wave
-                p.addPath(circle(CGPoint(x: origin.x + (CGFloat(i % cols) + 0.5) * size,
-                                         y: origin.y + (CGFloat(i / cols) + 0.5) * size), d / 2))
+                let col = i % cols, line = i / cols
+                // Diâmetro em relação à célula.
+                var d: Double = 0.14
+                if part == .live {
+                    let on: Double = min(1, max(0, level * Double(n) - Double(i)))
+                    guard on > 0.001 else { continue }
+                    let u: Double = Double(col + line) / Double(max(1, cols + rows - 2))
+                    let fill: Double = 0.7 + 0.3 * body
+                    d += 0.56 * on * fill
+                    d *= 1 + 0.3 * bump(u)
+                }
+                let x: CGFloat = origin.x + (CGFloat(col) + 0.5) * size
+                let y: CGFloat = origin.y + (CGFloat(line) + 0.5) * size
+                p.addPath(circle(CGPoint(x: x, y: y), size * CGFloat(d) / 2))
             }
             return p
 
@@ -89,7 +100,7 @@ struct VizShape: Shape {
             if part == .track { return circle(c, radius).strokedPath(StrokeStyle(lineWidth: hair)) }
             var p = Path()
             // Afasta-se na diagonal; a sombra cobre o disco conforme o tempo passa.
-            let shift = radius * 2 * level
+            let shift: CGFloat = radius * 2 * CGFloat(level)
             let disc = circle(c, radius)
             if shift >= radius * 2 - 0.01 { p = disc } else if shift > 0 {
                 p = disc.subtracting(circle(CGPoint(x: c.x + shift * 0.8, y: c.y - shift * 0.6), radius))
@@ -108,13 +119,17 @@ struct VizShape: Shape {
                 }
                 return p
             }
-            let end = left + w * level, steps = echo > 0 ? 80 : 1
-            func half(_ u: Double) -> CGFloat { max(0.75, h / 2 * body) * (1 + 1.2 * bump(u)) }
+            let end: CGFloat = left + w * CGFloat(level), steps = echo > 0 ? 80 : 1
+            func half(_ u: Double) -> CGFloat {
+                let base: CGFloat = max(0.75, h / 2 * stroke)
+                return base * CGFloat(1 + 1.2 * bump(u))
+            }
+            func x(_ u: Double) -> CGFloat { left + (end - left) * CGFloat(u) }
             p.move(to: CGPoint(x: left, y: r.midY - half(0)))
-            for i in 0...steps { let u = Double(i) / Double(steps); p.addLine(to: CGPoint(x: left + (end - left) * u, y: r.midY - half(u))) }
-            for i in (0...steps).reversed() { let u = Double(i) / Double(steps); p.addLine(to: CGPoint(x: left + (end - left) * u, y: r.midY + half(u))) }
+            for i in 0...steps { let u = Double(i) / Double(steps); p.addLine(to: CGPoint(x: x(u), y: r.midY - half(u))) }
+            for i in (0...steps).reversed() { let u = Double(i) / Double(steps); p.addLine(to: CGPoint(x: x(u), y: r.midY + half(u))) }
             p.closeSubpath()
-            p.addPath(circle(CGPoint(x: end, y: r.midY), bead / 2 * (0.55 + 0.45 * body)))
+            p.addPath(circle(CGPoint(x: end, y: r.midY), bead / 2 * headScale))
             return p
 
         case .tomato:
@@ -122,7 +137,7 @@ struct VizShape: Shape {
             let mark = TomatoMark(remaining: part == .track ? 1 : level).path(in: box)
             guard echo > 0, echo < 1 else { return mark }
             // Toca como um despertador: balança apoiado na base.
-            let swing = 0.07 * sin(echo * 30) * (1 - echo)
+            let swing = CGFloat(0.07 * sin(echo * 30) * (1 - echo))
             return mark.applying(CGAffineTransform(translationX: c.x, y: box.maxY).rotated(by: swing).translatedBy(x: -c.x, y: -box.maxY))
         }
     }
@@ -153,8 +168,8 @@ struct VizShape: Shape {
         for delay in [0.0, 0.22] {
             let e = (echo - delay) / (1 - delay)
             guard e > 0, e < 1 else { continue }
-            let out = 1 - pow(1 - e, 3)
-            p.addPath(circle(c, radius + side * 0.15 * out).strokedPath(StrokeStyle(lineWidth: 2.5 * (1 - e))))
+            let out = CGFloat(1 - pow(1 - e, 3)), width = CGFloat(2.5 * (1 - e))
+            p.addPath(circle(c, radius + side * 0.15 * out).strokedPath(StrokeStyle(lineWidth: width)))
         }
         return p
     }
